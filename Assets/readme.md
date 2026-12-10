@@ -1,186 +1,557 @@
-# Trapped 3.0 Project Guide
+TRAPPED 3.0 PROJECT GUIDE
 
-**Unity Version:** `6000.0.78f1` | **Render Pipeline:** URP (`17.0.4`) | **Input:** Unity Input System (`1.19.0`)
+Unity Version: 6000.0.78f1
+Render Pipeline: URP 17.0.4
+Input System: Unity Input System 1.19.0
 
-This document explains how the player movement and parkour architecture works, and how to keep the repository clean and maintainable.
+This document explains how the player movement and parkour systems work, along with guidelines for keeping the project organized and maintainable.
 
----
 
-## 1. Project Structure
+1. PROJECT STRUCTURE
 
-```text
 Assets/
-├── Editor/
-│   └── ShowIfDrawer.cs               # Custom PropertyDrawer for [ShowIf] / [ShowIfRange]
-├── Prefabs/
-│   └── Player.prefab                 # Pre-configured Player prefab (Layer: Player)
-├── Scenes/
-│   ├── SampleScene.unity             # Base template scene
-│   └── Test.unity                    # Movement & parkour test playground
-├── Scripts/
-│   ├── Camera/
-│   │   └── PlayerCameraController.cs # Look, FOV, landing dip, wall-run tilt, gravity-shift smoothing
-│   ├── Helper/
-│   │   └── ShowIfAttribute.cs        # Conditional Inspector attributes
-│   ├── Movement/
-│   │   ├── FirstPersonController.cs  # Core physics, ground/slope/step handling, gravity frame, states
-│   │   └── ParkourAbilities.cs       # Double jump, slide, wall-run, wall-jump, vault, ledge grab/climb
-│   └── PlayerInputHandler.cs         # InputAction setup, bindings, and cursor lock management
-├── Settings/                         # URP assets, renderers, and volume profiles
-└── TutorialInfo/ & Readme.asset      # Default Unity URP template assets
-```
+Editor/
+ShowIfDrawer.cs - Custom Inspector drawer for ShowIf and ShowIfRange attributes.
 
-### Player Prefab Hierarchy (`Assets/Prefabs/Player.prefab`)
-- **`Player`** (Layer `3: Player`): `Rigidbody`, `CapsuleCollider` (`height = 1.8`, `radius = 0.35`, `center = (0, 0.9, 0)`), `FirstPersonController`, `PlayerCameraController`, `PlayerInputHandler`, `ParkourAbilities`.
-- **`Visuals`** (Layer `3: Player`): Capsule mesh and collider for visual representation.
-- **`Main Camera`** (`MainCamera` tag, local pos `(0, 1.5, 0)`): URP camera driven by `PlayerCameraController`.
+    Prefabs/
+        Player.prefab - Pre-configured player prefab on Layer 3 (Player).
 
----
+    Scenes/
+        SampleScene.unity - Base template scene.
+        Test.unity - Movement and parkour testing scene.
 
-## 2. How the Movement System Works
+    Scripts/
+        Camera/
+            PlayerCameraController.cs - Handles camera movement, look, FOV, landing effects, wall-run tilt and gravity transitions.
 
-The movement stack is split into four decoupled components with explicit script execution ordering:
+        Helper/
+            ShowIfAttribute.cs - Conditional Inspector attributes.
 
-1. **`PlayerInputHandler`** (`[DefaultExecutionOrder(-200)]`)
-2. **`PlayerCameraController`** (`[DefaultExecutionOrder(-100)]`)
-3. **`FirstPersonController`** (default execution order)
-4. **`ParkourAbilities`** (ticked directly by `FirstPersonController`)
+        Movement/
+            FirstPersonController.cs - Handles core physics, ground detection, slopes, steps and gravity orientation.
+            ParkourAbilities.cs - Handles double jump, slide, wall-run, wall-jump, vault and ledge grab/climb.
 
-### A. Input (`PlayerInputHandler.cs`)
-`PlayerInputHandler` builds `InputAction` instances in `Awake()` using the Unity Input System and exposes clean properties (`Move`, `Look`, `JumpPressed`, `JumpHeld`, `SprintPressed`, `SprintHeld`, `CrouchPressed`, `CrouchHeld`, `GravityFlipPressed`, `GravityLeftPressed`, `GravityRightPressed`).
+        PlayerInputHandler.cs - Handles input actions, key bindings and cursor locking.
 
-Default bindings:
-- **Move:** `WASD` / Gamepad Left Stick
-- **Look:** Mouse Delta / Gamepad Right Stick
-- **Jump:** `Space` / Gamepad South
-- **Sprint:** `Left Shift` / Gamepad Left Stick Press
-- **Crouch / Slide:** `Left Ctrl` or `C` / Gamepad East
-- **Gravity Shift:** `G` (invert `180°`), `Z` (shift left), `X` (shift right)
-- **Cursor Lock:** `Escape` unlocks cursor; Left Mouse Button re-locks it when `lockCursor` is enabled.
+    Settings/
+        Contains URP assets, renderers and volume profiles.
 
-> **Note:** `FirstPersonController.Update()` currently also listens directly to `Keyboard.current.rKey.wasPressedThisFrame` as a temporary debug reset to teleport the player back to its starting `position`.
+    TutorialInfo/
+        Contains the default Unity template information and Readme assets.
 
-### B. Core Physics & Orientation (`FirstPersonController.cs`)
-`FirstPersonController` runs custom kinematic-style velocity control on a dynamic `Rigidbody`:
-- Disables `Rigidbody.useGravity`, freezes Rigidbody rotation, enables `Interpolate` and `ContinuousDynamic` collision detection, and assigns a zero-friction `PhysicsMaterial("PlayerNoFriction")` at runtime so the capsule never snags on walls.
-- Automatically removes `gameObject.layer` from `groundMask` in `Awake()`.
-- Tracks a custom orientation basis instead of assuming world Y is always up:
-  - `Up` — current gravity-up normal (defaults to `Vector3.up`, changed via `SetGravityUp(Vector3)`).
-  - `Facing` / `Forward` — horizontal look direction projected onto the plane perpendicular to `Up`.
-  - `Right` — `Vector3.Cross(Up, Facing)`.
 
-#### Frame & Physics Pipeline
-1. **`Update()` (Input Latching):** Single-frame button presses (`JumpPressed`, `CrouchPressed`, `SprintPressed`, gravity keys) are latched into boolean flags so `FixedUpdate()` never drops inputs between render frames.
-2. **`FixedUpdate()` → `SimulateUpdate(dt)`:**
-   - Resets `ForceCrouch = false`.
-   - `ReadInputIntent(dt)` — evaluates hold/toggle sprint & crouch intent and updates `jumpBufferTimer`.
-   - `HandleGravityInput()` — calls `SetGravityUp(...)` when gravity-shift keys are pressed (subject to `flipCooldown` and `CanFlipGravity`).
-   - `GroundCheck(dt)` — `SphereCast` + surface `Raycast` along `-Up` (with optional `groundSnapDistance`), sets `IsGrounded`, `OnSteepSlope`, `GroundNormal`, updates `coyoteTimer`, and fires `Landed(peakFallSpeed)`.
-   - `parkour.Tick(dt)` — allows `ParkourAbilities` to update active parkour states or initiate transitions.
-   - `rb.MoveRotation(Quaternion.LookRotation(Facing, Up))`.
-   - **Scripted Move Gate (`if (ScriptedMoveActive) return;`):** When an ability (such as Vault or Ledge Grab/Climb) takes direct positional control via `BeginScriptedMove()`, standard movement, crouch, step-up, and velocity integration are paused until `EndScriptedMove(...)` is called.
-   - Standard simulation (when not in a scripted move):
-     - `UpdateCrouch(dt)` — smooths `CapsuleCollider.height` between `standHeight` and `crouchHeight`, with `CanStand()` `CheckCapsule` clearance check.
-     - `UpdateHorizontal(dt)` — ground acceleration/deceleration, steep-slope anti-uphill projection + slide acceleration, and air control.
-     - `HandleJump()` — delegates first to `parkour.TryJumpOverride()`, then standard ground/coyote jump, then `parkour.TryDoubleJump()`.
-     - `UpdateVertical(dt)` — applies ground stick velocity, fall gravity multiplier, and jump cut when jump is released early.
-     - `TryStepUp()` — steps smoothly onto low ledges up to `stepHeight` when grounded and moving.
-     - `ApplyVelocity(dt)` — projects horizontal velocity onto `GroundNormal` when grounded and writes `rb.linearVelocity`.
-3. **`OnCollisionEnter` / `OnCollisionStay` → `HandleContacts()`:**
-   - Ceilings (`Vector3.Dot(n, Up) < -0.7f`) trigger head-bonk bounce and invoke `HeadBonked`.
-   - Walls (`|dot| < 0.7f`) strip inward velocity so the player glides cleanly along walls.
+PLAYER PREFAB HIERARCHY
 
-### C. Parkour Abilities (`ParkourAbilities.cs`)
-`ParkourAbilities` is a state machine layered on top of `FirstPersonController` using the `PlayerState` enum:
-`Normal`, `Sliding`, `WallRunning`, `Vaulting`, `LedgeHanging`, `LedgeClimbing`.
+The Player prefab is located at Assets/Prefabs/Player.prefab.
 
-- **Double Jump:** Mid-air jumps up to `maxAirJumps` (`airJumpsUsed` resets on ground, and optionally on wall-run, wall-jump, or ledge grab).
-- **Slide (`PlayerState.Sliding`):** Triggered on ground with `CrouchPressed` above `slideMinEntrySpeed`. Applies `slideBoost`, `slideFriction`, slope acceleration, limited steering (`slideSteerDegreesPerSecond`), and sets `c.ForceCrouch = true`.
-- **Wall Run (`PlayerState.WallRunning`):** Probes 6 directions around the player against `wallRunMask` when airborne above `wallRunMinHeight` and moving fast enough (`wallRunMinEntrySpeed`, `wallRunMinAlongRatio`). Holds the player to the wall (`wallStickForce`), reduces gravity (`wallRunGravityScale`), and sets `WallRunSide` (`+1` / `-1`) for camera tilt.
-- **Wall Jump:** Triggered from a wall run or any nearby vertical wall within `wallJumpDetectDistance` (`wallJumpFromAnyWall`), pushing away along the wall normal and forward/up.
-- **Vault (`PlayerState.Vaulting`):** On ground in `Normal` state when pressing Jump while moving above `vaultMinSpeed`. `ProbeObstacle` checks obstacle height (`vaultMinHeight`..`vaultMaxHeight`) and top clearance, then runs a scripted two-stage climb (`StartClimb`/`TickClimb`) exiting with `vaultExitSpeed`.
-- **Ledge Grab & Climb (`PlayerState.LedgeHanging` → `PlayerState.LedgeClimbing`):** Airborne with `VerticalVelocity <= 1.5f`. Probes above chest-to-above-head height, enters `LedgeHanging` via `BeginScriptedMove()`, and lets the player drop (`CrouchPressed` / back input) or pull up (`JumpPressed` / `ledgeAutoPullUp`).
+Player:
+- Layer: 3 (Player)
+- Rigidbody
+- CapsuleCollider
+- Capsule height: 1.8
+- Capsule radius: 0.35
+- Capsule center: (0, 0.9, 0)
+- FirstPersonController
+- PlayerCameraController
+- PlayerInputHandler
+- ParkourAbilities
 
-> **Extension Note:** Helper `ParkourAbilities.FlatDir` currently projects by zeroing `.y`, so parkour directional probes assume standard `Vector3.up` gravity unless updated to project onto `c.Up`.
+Visuals:
+- Layer: 3 (Player)
+- Contains the capsule mesh and collider used for visual representation.
 
-### D. Camera (`PlayerCameraController.cs`)
-Runs after `PlayerInputHandler` (`-100`) and updates look yaw/pitch in `Update()` and camera transform/FOV in `LateUpdate()`:
-- Calls `controller.AddYaw(...)` for horizontal rotation so the controller's `Facing` stays authoritative.
-- Smooths landing dip (subscribed to `controller.Landed`), wall-run camera roll tilt (reading `Parkour.WallRunSide`), sprint FOV boost (interpolated between `WalkSpeed` and `SprintSpeed`), and smooth position/rotation transitions on gravity shifts (subscribed to `controller.GravityChanged`).
+Main Camera:
+- Tagged MainCamera.
+- Local position: (0, 1.5, 0).
+- Controlled by PlayerCameraController.
 
----
 
-## 3. Adding Your Own Features Without Breaking the Original
+2. HOW THE MOVEMENT SYSTEM WORKS
 
-Follow these patterns so your additions stay modular, merge-friendly, and reversible.
+The movement system consists of four separate components.
 
-### Pattern 1: React via Events (Audio, VFX, UI, Stamina, Animations)
-Do **not** edit `FirstPersonController.cs` or `ParkourAbilities.cs` just to trigger sounds, particles, camera shakes, or HUD updates. Create a separate `MonoBehaviour` (e.g., `Assets/Scripts/Audio/PlayerMovementAudio.cs`) and subscribe to the built-in C# events:
+1. PlayerInputHandler runs first, with execution order -200.
+2. PlayerCameraController runs second, with execution order -100.
+3. FirstPersonController handles the main movement logic.
+4. ParkourAbilities handles parkour mechanics and is updated directly by FirstPersonController.
 
-- **`FirstPersonController` events:**
-  - `event Action Jumped`
-  - `event Action<float> Landed` *(passes `peakFallSpeed`)*
-  - `event Action HeadBonked`
-  - `event Action<bool> CrouchChanged` *(passes `isCrouching`)*
-  - `event Action<Vector3> GravityChanged` *(passes new `Up` vector)*
-- **`ParkourAbilities` events:**
-  - `event Action<int> DoubleJumped` *(passes `airJumpsUsed`)*
-  - `event Action SlideStarted`, `SlideEnded`
-  - `event Action WallRunStarted`, `WallRunEnded`, `WallJumped`
-  - `event Action VaultStarted`, `LedgeGrabbed`, `LedgeClimbStarted`
 
-Useful read-only properties on `FirstPersonController`:
-`State`, `IsGrounded`, `OnSteepSlope`, `GroundNormal`, `Up`, `Forward`, `Right`, `Facing`, `HorizontalVelocity`, `HorizontalSpeed`, `VerticalVelocity`, `IsCrouching`, `IsSprinting`, `ScriptedMoveActive`, `Height`, `StandHeight`, `FeetPosition`, `CapsuleCenter`.
+A. INPUT SYSTEM
 
-### Pattern 2: Interact via the Public Movement API (Jump Pads, Teleporters, Gravity Zones, Dashes)
-Never modify `Rigidbody.linearVelocity` or `transform.position` directly on the player while `FirstPersonController` is simulating—it will overwrite or conflict with `horizontalVelocity` / `verticalVelocity`. Instead, use the controller's public methods:
+PlayerInputHandler.cs
 
-- **Impulses / Knockback / Boost Pads:**
-  - `controller.AddImpulse(Vector3 impulse)` — automatically splits impulse along `Up` and the horizontal plane, and ungrounds if pushing upward.
-  - `controller.SetHorizontalVelocity(Vector3 v)` / `controller.SetVerticalVelocity(float v)` — for controlled velocity overrides (e.g., dash or bounce).
-- **Custom Gravity Zones / Triggers:**
-  - `controller.SetGravityUp(Vector3 newUp)` — handles capsule reorientation around center, velocity re-projection, cooldown checks, and notifies `PlayerCameraController` for smooth blending.
-- **Scripted Movement (Ziplines, Grappling Hooks, Cutscenes, Ladders):**
-  1. Call `controller.BeginScriptedMove()` (sets `ScriptedMoveActive = true`, zeroes velocity, sets `rb.isKinematic = true`).
-  2. Set `controller.State` appropriately (or add a dedicated state if needed).
-  3. Move the player using `controller.SetFeetPosition(Vector3 feet)`.
-  4. Finish with `controller.EndScriptedMove(Vector3 exitHorizontalVelocity)`.
+PlayerInputHandler creates InputAction instances in Awake() using Unity's Input System.
 
-> **Important Note on `ForceCrouch`:** `FirstPersonController.SimulateUpdate()` resets `ForceCrouch = false` at the start of `FixedUpdate()` right before `parkour.Tick(dt)` and `UpdateCrouch(dt)`. If you build an external crouch-tunnel trigger, either run its `FixedUpdate` after `FirstPersonController` or hook it cleanly rather than assuming `ForceCrouch` persists across frames.
+It provides the following input properties:
 
-### Pattern 3: Use Prefab Variants for Custom Player Setups
-- Never modify `Assets/Prefabs/Player.prefab` directly just to test an experimental loadout or attach prototype scripts.
-- Create a **Prefab Variant** (e.g., `Assets/Prefabs/Variants/Player_GrappleTest.prefab`) inheriting from `Player.prefab`, attach your additive scripts there, and tweak Inspector sliders safely.
+Move
+Look
+JumpPressed
+JumpHeld
+SprintPressed
+SprintHeld
+CrouchPressed
+CrouchHeld
+GravityFlipPressed
+GravityLeftPressed
+GravityRightPressed
 
-### Pattern 4: Isolate New Code in Dedicated Folders & Inputs
-- Put new systems in feature-named folders under `Assets/Scripts/` (for example: `Assets/Scripts/Abilities/`, `Assets/Scripts/Interactables/`, `Assets/Scripts/UI/`).
-- Keep your own `InputAction`s in a separate input component (or Input Actions asset) instead of adding keychecks directly inside `FirstPersonController.Update()`.
-- Use `[ShowIf(nameof(enableMyFeature))]` and `[ShowIfRange(min, max, nameof(enableMyFeature))]` from `ShowIfAttribute.cs` to keep Inspector panels tidy and consistent with the core scripts.
+DEFAULT CONTROLS
 
----
+Movement: WASD or Gamepad Left Stick.
+Looking: Mouse Delta or Gamepad Right Stick.
+Jump: Space or Gamepad South.
+Sprint: Left Shift or Gamepad Left Stick Press.
+Crouch and Slide: Left Ctrl or C, or Gamepad East.
+Gravity Shift:
+- G: Invert gravity by 180 degrees.
+- Z: Shift gravity left.
+- X: Shift gravity right.
 
-## 4. Project Maintenance Guidelines
+Cursor:
+- Escape unlocks the cursor.
+- Left Mouse Button locks the cursor again when lockCursor is enabled.
 
-### Folder & Script Placement
-- **Never place scripts in `Assets/` root.** Put runtime scripts under `Assets/Scripts/<Category>/`.
-- **Keep `UnityEditor` scripts strictly inside `Assets/Editor/`** (or an Editor-only assembly). Leaving `UnityEditor` references in runtime folders will break player builds.
-- Keep `Assets/Prefabs/`, `Assets/Scenes/`, and `Assets/Settings/` organized by asset type/feature.
+NOTE:
+FirstPersonController.Update() also listens directly for the R key. Pressing R teleports the player back to its starting position. This is currently a temporary debug feature.
 
-### Unity `.meta` Files & Refactoring
-- **Always rename or move files inside the Unity Editor** (or move the file and its `.meta` file together in the same operation). Moving a `.cs` file without its `.meta` file regenerates its GUID and breaks script references on `Player.prefab` and `.unity` scenes.
-- Always stage and commit `.meta` files together with new assets, scripts, and folders.
 
-### Layer, Collider, and Physics Rules
-- **Layer `3` is `Player`.** Keep `Player` and `Visuals` on Layer `3`, and never put level floors/walls on the `Player` layer (`groundMask`, `obstacleMask`, and `wallRunMask` automatically exclude the player's own layer).
-- Do not re-enable `Rigidbody.useGravity`, unfreeze rotation constraints, or assign a high-friction material to the player collider—`FirstPersonController` manages gravity orientation, upright rotation, and frictionless wall sliding in code.
-- Keep physics logic in `FixedUpdate()`, single-frame input latching in `Update()`, and camera updates in `LateUpdate()`.
+B. CORE PHYSICS AND ORIENTATION
 
-### Scene & Git Hygiene
-- **Never commit generated folders** already excluded in `.gitignore` (`Library/`, `Temp/`, `Obj/`, `Logs/`, `UserSettings/`, `.idea/`, `*.csproj`, `*.sln`).
-- **Branch before building:** Develop new mechanics on feature branches (e.g., `feature/grapple-hook`, `fix/ledge-probe`) and test in a duplicated test scene or Prefab Variant before merging into `main`.
-- **Pre-commit checklist:**
-  1. No missing-script warnings on `Assets/Prefabs/Player.prefab` or in `Assets/Scenes/Test.unity`.
-  2. No Unity Console errors or compile warnings in Play Mode.
-  3. No stray debug keys, `Debug.Log` spam, or temporary files left in `Assets/`.
-  4. Inspector defaults on `Player.prefab` remain intentional and playable.
+FirstPersonController.cs
 
+FirstPersonController uses custom velocity control with a dynamic Rigidbody.
+
+It performs the following setup:
+- Disables Rigidbody.useGravity.
+- Freezes Rigidbody rotation.
+- Enables Rigidbody interpolation.
+- Uses Continuous Dynamic collision detection.
+- Creates a zero-friction PhysicsMaterial called PlayerNoFriction to prevent the capsule from getting stuck against walls.
+- Removes the player's own layer from groundMask during Awake().
+
+PLAYER ORIENTATION
+
+The controller does not assume that world Y is always the upward direction.
+
+It maintains three orientation vectors:
+
+Up:
+The current gravity-up direction. It defaults to Vector3.up and can be changed using SetGravityUp().
+
+Facing / Forward:
+The horizontal direction in which the player is looking, projected onto the plane perpendicular to Up.
+
+Right:
+Calculated using Vector3.Cross(Up, Facing).
+
+
+FRAME AND PHYSICS PIPELINE
+
+1. Update()
+
+Reads player input and stores single-frame button presses in boolean flags.
+
+This prevents FixedUpdate() from missing inputs between rendered frames.
+
+2. FixedUpdate() and SimulateUpdate(dt)
+
+The physics simulation follows these steps:
+
+- Resets ForceCrouch to false.
+- ReadInputIntent(dt) processes sprint and crouch inputs and updates the jump buffer timer.
+- HandleGravityInput() handles gravity changes when the corresponding keys are pressed.
+- GroundCheck(dt) checks the ground using SphereCast and Raycast.
+- Updates IsGrounded, OnSteepSlope and GroundNormal.
+- Updates the coyote timer and fires the Landed event.
+- parkour.Tick(dt) updates parkour abilities.
+- rb.MoveRotation() rotates the player according to Facing and Up.
+
+SCRIPTED MOVEMENT
+
+When an ability such as Vault or Ledge Grab takes control of the player's position, normal movement is paused.
+
+This happens when BeginScriptedMove() is called.
+
+Normal movement resumes when EndScriptedMove() is called.
+
+NORMAL MOVEMENT
+
+When scripted movement is inactive, the following operations take place:
+
+UpdateCrouch(dt):
+Smoothly changes the CapsuleCollider height between standing and crouching heights. CanStand() checks whether there is enough space to stand.
+
+UpdateHorizontal(dt):
+Handles ground acceleration, deceleration, steep-slope movement and air control.
+
+HandleJump():
+First checks whether a parkour ability overrides jumping. If not, it handles normal ground jumping, coyote jumping and double jumping.
+
+UpdateVertical(dt):
+Handles gravity, falling and jump height control when the player releases the jump button early.
+
+TryStepUp():
+Allows the player to smoothly step onto low obstacles.
+
+ApplyVelocity(dt):
+Applies the final movement velocity to the Rigidbody.
+
+3. COLLISION HANDLING
+
+OnCollisionEnter() and OnCollisionStay() call HandleContacts().
+
+Ceilings:
+When the player hits a ceiling, a head-bonk bounce is triggered and the HeadBonked event is invoked.
+
+Walls:
+The controller removes inward velocity when hitting walls so the player can slide along them.
+
+
+C. PARKOUR ABILITIES
+
+ParkourAbilities.cs
+
+ParkourAbilities is a state machine that works alongside FirstPersonController.
+
+PLAYER STATES
+
+Normal
+Sliding
+WallRunning
+Vaulting
+LedgeHanging
+LedgeClimbing
+
+DOUBLE JUMP
+
+Allows the player to jump in mid-air up to maxAirJumps.
+
+The airJumpsUsed counter resets when the player lands. It can also optionally reset after wall-running, wall-jumping or grabbing a ledge.
+
+SLIDE
+
+Triggered when the player presses Crouch while moving above slideMinEntrySpeed on the ground.
+
+It applies:
+- Slide boost.
+- Slide friction.
+- Slope acceleration.
+- Limited steering.
+
+The player is also forced into the crouching position.
+
+WALL RUN
+
+The system checks six directions around the player to detect nearby walls.
+
+Wall running is possible when:
+- The player is airborne.
+- The player is above wallRunMinHeight.
+- The player is moving fast enough.
+- A suitable wall is detected using wallRunMask.
+
+During wall running:
+- The player is held against the wall.
+- Gravity is reduced.
+- WallRunSide is set to +1 or -1 to control camera tilt.
+
+WALL JUMP
+
+Can be triggered while wall-running or near a vertical wall.
+
+It pushes the player away from the wall while adding forward and upward movement.
+
+VAULT
+
+Triggered when the player presses Jump while grounded, in Normal state and moving above vaultMinSpeed.
+
+The system checks:
+- Whether the obstacle height is within the allowed range.
+- Whether there is enough clearance above the obstacle.
+
+The player then performs a two-stage climbing movement and exits with vaultExitSpeed.
+
+LEDGE GRAB AND CLIMB
+
+Triggered when the player is airborne and their VerticalVelocity is 1.5 or lower.
+
+The system checks for ledges between chest and head height.
+
+When a ledge is detected:
+- The player enters LedgeHanging.
+- Scripted movement begins.
+- Pressing Crouch or moving backward allows the player to drop.
+- Pressing Jump or enabling ledgeAutoPullUp allows the player to climb up.
+
+EXTENSION NOTE
+
+The helper function ParkourAbilities.FlatDir currently removes the Y component of a direction vector.
+
+This means parkour directional detection assumes normal Vector3.up gravity. It should be updated to project directions relative to c.Up if full custom gravity support is required.
+
+
+D. CAMERA SYSTEM
+
+PlayerCameraController.cs
+
+The camera controller runs after PlayerInputHandler.
+
+It updates camera rotation in Update() and camera position and FOV in LateUpdate().
+
+It handles:
+
+- Mouse look and camera rotation.
+- Horizontal rotation through controller.AddYaw().
+- Landing camera dip using the Landed event.
+- Camera roll during wall running.
+- Sprint FOV changes based on WalkSpeed and SprintSpeed.
+- Smooth camera position and rotation transitions when gravity changes.
+
+The controller ensures that FirstPersonController remains responsible for the player's Facing direction.
+
+
+3. ADDING FEATURES WITHOUT BREAKING THE ORIGINAL SYSTEM
+
+New features should remain modular, easy to merge and easy to remove.
+
+PATTERN 1: USE EVENTS
+
+For audio, visual effects, UI, stamina and animations, do not modify FirstPersonController.cs or ParkourAbilities.cs just to trigger additional effects.
+
+Instead, create separate MonoBehaviour scripts and subscribe to existing events.
+
+For example:
+Assets/Scripts/Audio/PlayerMovementAudio.cs
+
+FIRSTPERSONCONTROLLER EVENTS
+
+Jumped:
+Invoked when the player jumps.
+
+Landed:
+Passes peakFallSpeed when the player lands.
+
+HeadBonked:
+Invoked when the player hits a ceiling.
+
+CrouchChanged:
+Passes the current crouching state.
+
+GravityChanged:
+Passes the new Up direction.
+
+PARKOURABILITIES EVENTS
+
+DoubleJumped:
+Passes the current airJumpsUsed value.
+
+SlideStarted and SlideEnded:
+Invoked when sliding starts and ends.
+
+WallRunStarted and WallRunEnded:
+Invoked when wall running starts and ends.
+
+WallJumped:
+Invoked when the player performs a wall jump.
+
+VaultStarted:
+Invoked when vaulting starts.
+
+LedgeGrabbed:
+Invoked when the player grabs a ledge.
+
+LedgeClimbStarted:
+Invoked when ledge climbing starts.
+
+USEFUL READ-ONLY PROPERTIES
+
+FirstPersonController exposes the following properties:
+
+State
+IsGrounded
+OnSteepSlope
+GroundNormal
+Up
+Forward
+Right
+Facing
+HorizontalVelocity
+HorizontalSpeed
+VerticalVelocity
+IsCrouching
+IsSprinting
+ScriptedMoveActive
+Height
+StandHeight
+FeetPosition
+CapsuleCenter
+
+
+PATTERN 2: USE THE PUBLIC MOVEMENT API
+
+For features such as jump pads, teleporters, gravity zones and dashes, use the public methods provided by FirstPersonController.
+
+Do not directly modify Rigidbody.linearVelocity or transform.position while FirstPersonController is simulating.
+
+Doing so can conflict with the controller's internal horizontal and vertical velocity calculations.
+
+IMPULSES AND KNOCKBACK
+
+Use controller.AddImpulse(Vector3 impulse).
+
+This automatically separates the impulse into vertical and horizontal components and removes grounded status when pushing upward.
+
+For controlled velocity changes, use:
+
+controller.SetHorizontalVelocity(Vector3 v)
+
+controller.SetVerticalVelocity(float v)
+
+CUSTOM GRAVITY ZONES
+
+Use controller.SetGravityUp(Vector3 newUp).
+
+This method handles:
+- Capsule reorientation around its center.
+- Velocity reprojection.
+- Cooldown checks.
+- Camera transition notifications.
+
+SCRIPTED MOVEMENT
+
+For ziplines, grappling hooks, cutscenes and ladders:
+
+1. Call controller.BeginScriptedMove().
+2. Set controller.State appropriately, or add a dedicated state if necessary.
+3. Move the player using controller.SetFeetPosition(Vector3 feet).
+4. Finish with controller.EndScriptedMove(Vector3 exitHorizontalVelocity).
+
+IMPORTANT NOTE ABOUT ForceCrouch
+
+FirstPersonController.SimulateUpdate() resets ForceCrouch to false at the beginning of each FixedUpdate() before parkour.Tick(dt) and UpdateCrouch(dt).
+
+If you create an external crouch-tunnel trigger, make sure its FixedUpdate() runs after FirstPersonController or use an appropriate event or integration method.
+
+
+PATTERN 3: USE PREFAB VARIANTS
+
+Do not directly modify Assets/Prefabs/Player.prefab when testing experimental features.
+
+Instead, create a Prefab Variant.
+
+For example:
+
+Assets/Prefabs/Variants/Player_GrappleTest.prefab
+
+This variant inherits from the original Player prefab.
+
+You can attach additional scripts and modify Inspector values without affecting the original prefab.
+
+
+PATTERN 4: ORGANIZE NEW CODE
+
+Place new systems inside feature-specific folders under Assets/Scripts/.
+
+Examples:
+
+Assets/Scripts/Abilities/
+Assets/Scripts/Interactables/
+Assets/Scripts/UI/
+
+Keep custom InputActions inside separate input components or Input Actions assets.
+
+Avoid adding direct key checks inside FirstPersonController.Update().
+
+Use ShowIf and ShowIfRange attributes from ShowIfAttribute.cs to keep Inspector panels organized and consistent.
+
+
+4. PROJECT MAINTENANCE GUIDELINES
+
+FOLDER AND SCRIPT PLACEMENT
+
+Never place runtime scripts directly inside Assets/.
+
+Put them under:
+
+Assets/Scripts/Category/
+
+Keep UnityEditor scripts inside Assets/Editor/ or an Editor-only assembly.
+
+Leaving UnityEditor references inside runtime folders can break player builds.
+
+Keep the following folders organized by asset type and feature:
+
+Assets/Prefabs/
+Assets/Scenes/
+Assets/Settings/
+
+
+UNITY META FILES AND REFACTORING
+
+Always rename or move files using the Unity Editor.
+
+If moving files manually, move their corresponding .meta files at the same time.
+
+Moving a C# script without its .meta file generates a new GUID and can break references in Player.prefab and Unity scenes.
+
+Always commit .meta files together with new scripts, assets and folders.
+
+
+LAYER, COLLIDER AND PHYSICS RULES
+
+Layer 3 is reserved for Player.
+
+Keep both Player and Visuals on Layer 3.
+
+Never place level floors or walls on the Player layer.
+
+The groundMask, obstacleMask and wallRunMask automatically exclude the player's own layer.
+
+Do not:
+- Re-enable Rigidbody.useGravity.
+- Unfreeze Rigidbody rotation constraints.
+- Assign a high-friction material to the player collider.
+
+FirstPersonController already manages gravity orientation, player rotation and frictionless wall sliding.
+
+Keep physics logic inside FixedUpdate().
+
+Handle single-frame input latching inside Update().
+
+Update the camera inside LateUpdate().
+
+
+SCENE AND GIT HYGIENE
+
+Never commit generated folders that are already excluded in .gitignore.
+
+These include:
+
+Library/
+Temp/
+Obj/
+Logs/
+UserSettings/
+.idea/
+*.csproj
+*.sln
+
+BRANCH BEFORE BUILDING
+
+Develop new mechanics using separate feature branches.
+
+Examples:
+
+feature/grapple-hook
+fix/ledge-probe
+
+Test new mechanics in duplicated test scenes or Prefab Variants before merging into main.
+
+
+PRE-COMMIT CHECKLIST
+
+1. No missing-script warnings on Assets/Prefabs/Player.prefab or Assets/Scenes/Test.unity.
+2. No Unity Console errors or compile warnings in Play Mode.
+3. No leftover debug keys, unnecessary Debug.Log messages or temporary files inside Assets/.
+4. Inspector defaults on Player.prefab remain intentional and playable.

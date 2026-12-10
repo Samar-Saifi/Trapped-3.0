@@ -95,6 +95,7 @@ public class ReadmeEditor : Editor
     protected override void OnHeaderGUI()
     {
         var readme = (Readme)target;
+        readme.title = "Trapped 3.0 Project Guide";
         Init();
 
         var iconWidth = Mathf.Min(EditorGUIUtility.currentViewWidth / 3f - 20f, 128f);
@@ -120,37 +121,61 @@ public class ReadmeEditor : Editor
         GUILayout.EndHorizontal();
     }
 
+    // public override void OnInspectorGUI()
+    // {
+    //     var readme = (Readme)target;
+    //     Init();
+
+    //     foreach (var section in readme.sections)
+    //     {
+    //         if (!string.IsNullOrEmpty(section.heading))
+    //         {
+    //             GUILayout.Label(section.heading, HeadingStyle);
+    //         }
+
+    //         if (!string.IsNullOrEmpty(section.text))
+    //         {
+    //             GUILayout.Label(section.text, BodyStyle);
+    //         }
+
+    //         if (!string.IsNullOrEmpty(section.linkText))
+    //         {
+    //             if (LinkLabel(new GUIContent(section.linkText)))
+    //             {
+    //                 Application.OpenURL(section.url);
+    //             }
+    //         }
+
+    //         GUILayout.Space(k_Space);
+    //     }
+
+    //     if (GUILayout.Button("Remove Readme Assets", ButtonStyle))
+    //     {
+    //         RemoveTutorial();
+    //     }
+    // }
+
     public override void OnInspectorGUI()
     {
-        var readme = (Readme)target;
         Init();
 
-        foreach (var section in readme.sections)
+        TextAsset markdown = AssetDatabase.LoadAssetAtPath<TextAsset>(
+            "Assets/readme.md"
+        );
+
+        if (markdown != null)
         {
-            if (!string.IsNullOrEmpty(section.heading))
-            {
-                GUILayout.Label(section.heading, HeadingStyle);
-            }
-
-            if (!string.IsNullOrEmpty(section.text))
-            {
-                GUILayout.Label(section.text, BodyStyle);
-            }
-
-            if (!string.IsNullOrEmpty(section.linkText))
-            {
-                if (LinkLabel(new GUIContent(section.linkText)))
-                {
-                    Application.OpenURL(section.url);
-                }
-            }
-
-            GUILayout.Space(k_Space);
+            GUILayout.Label(
+                markdown.text,
+                BodyStyle
+            );
         }
-
-        if (GUILayout.Button("Remove Readme Assets", ButtonStyle))
+        else
         {
-            RemoveTutorial();
+            EditorGUILayout.HelpBox(
+                "Assets/readme.md not found!",
+                MessageType.Warning
+            );
         }
     }
 
