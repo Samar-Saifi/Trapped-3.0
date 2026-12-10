@@ -62,6 +62,7 @@ public class PlayerInputHandler : MonoBehaviour
     {
         moveAction.Enable(); lookAction.Enable(); jumpAction.Enable();
         sprintAction.Enable(); crouchAction.Enable(); flipAction.Enable();
+        gravLeftAction.Enable(); gravRightAction.Enable();
         SetCursor(lockCursor);
     }
 
@@ -69,7 +70,6 @@ public class PlayerInputHandler : MonoBehaviour
     {
         moveAction.Disable(); lookAction.Disable(); jumpAction.Disable();
         sprintAction.Disable(); crouchAction.Disable(); flipAction.Disable();
-        gravLeftAction.Enable(); gravRightAction.Enable();
         gravLeftAction.Disable(); gravRightAction.Disable();
         SetCursor(false);
     }
