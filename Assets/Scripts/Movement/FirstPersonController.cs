@@ -219,7 +219,9 @@ public class FirstPersonController : MonoBehaviour
 
         if (Keyboard.current.rKey.wasPressedThisFrame)
         {
-            BeginScriptedMove(); 
+            BeginScriptedMove();
+            PopUpNotificationManager.Instance.ShowPopUp("Reset", "Resetting Player Position, Shall we reset??", UIAnimationType.Fade);
+            // PopUpNotificationManager.Instance.ShowNotification("Resetting Player Position", UIAnimationSettings.Fade(0.4f));
             // transform.position = position;
             rb.position = position;
             EndScriptedMove(Vector3.zero);
