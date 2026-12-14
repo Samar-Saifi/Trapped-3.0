@@ -1,6 +1,6 @@
 TRAPPED 3.0 PROJECT GUIDE
 
-Unity Version: 6000.0.78f1
+Unity Version: 6000.7.0f1
 Render Pipeline: URP 17.0.4
 Input System: Unity Input System 1.19.0
 
