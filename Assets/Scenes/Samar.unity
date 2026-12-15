@@ -2466,7 +2466,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::PhotoHolder
   photos:
   - {fileID: 11400000, guid: 71eeade91f2202bacbd673884f9a9bb0, type: 2}
-  consumeOnUse: 0
+  consumeOnUse: 1
   rollStep: 15
   photoOpacity: 0.9
   raiseBinding: <Mouse>/rightButton
