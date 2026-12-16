@@ -130,6 +130,7 @@ public class FirstPersonController : MonoBehaviour
 
     Rigidbody rb;
     CapsuleCollider col;
+    private GravityDeviceController gravityDevice;
     Vector3 horizontalVelocity;       
     float verticalVelocity;          
     float standHeight;
@@ -181,6 +182,7 @@ public class FirstPersonController : MonoBehaviour
         col = GetComponent<CapsuleCollider>();
         if (!inputHandler) inputHandler = GetComponent<PlayerInputHandler>();
         if (!parkour) parkour = GetComponent<ParkourAbilities>();
+        gravityDevice = GetComponent<GravityDeviceController>();
         if (!inputHandler) Debug.LogError("FirstPersonController needs a PlayerInputHandler.", this);
         
         rb.useGravity = false;
@@ -285,12 +287,54 @@ public class FirstPersonController : MonoBehaviour
 
     void HandleGravityInput()
     {
-        if (!enableGravityFlip || !flipWithKey) return;
-        if (flipLatch) SetGravityUp(-Up);
-        else if (enableSidewaysGravity)
+        if (!enableGravityFlip)
+            return;
+
+        bool gravityKeyPressed =
+            (flipWithKey && flipLatch) ||
+            (enableSidewaysGravity && (leftLatch || rightLatch));
+
+        if (!gravityKeyPressed)
+            return;
+
+        if (gravityDevice == null)
+            gravityDevice = GetComponent<GravityDeviceController>();
+
+        if (gravityDevice == null)
         {
-            if (leftLatch) SetGravityUp(Right);
-            else if (rightLatch) SetGravityUp(-Right);
+            Debug.LogError("[Gravity Debug] GravityDeviceController NOT FOUND!");
+            return;
+        }
+
+        Debug.Log(
+            $"[Gravity Debug] Input detected. Device unlocked: {gravityDevice.IsUnlocked}"
+        );
+
+        if (!gravityDevice.IsUnlocked)
+        {
+            Debug.LogWarning("[Gravity Debug] Device is still LOCKED!");
+            return;
+        }
+
+        if (flipWithKey && flipLatch)
+        {
+            Debug.Log("[Gravity Debug] G accepted.");
+            SetGravityUp(-Up);
+            return;
+        }
+
+        if (!enableSidewaysGravity)
+            return;
+
+        if (leftLatch)
+        {
+            Debug.Log("[Gravity Debug] Z accepted.");
+            SetGravityUp(Right);
+        }
+        else if (rightLatch)
+        {
+            Debug.Log("[Gravity Debug] X accepted.");
+            SetGravityUp(-Right);
         }
     }
     
