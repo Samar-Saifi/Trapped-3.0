@@ -6,12 +6,14 @@ public class PlayerInputHandler : MonoBehaviour
 {
     [SerializeField] bool lockCursor = true;
 
-    InputAction moveAction, lookAction, jumpAction, sprintAction, crouchAction, flipAction, gravLeftAction, gravRightAction;
+    InputAction moveAction, lookAction, jumpAction, sprintAction, crouchAction, interactAction, flipAction, gravLeftAction, gravRightAction;
     
     public Vector2 Move => moveAction.ReadValue<Vector2>();
     public Vector2 Look => lookAction.ReadValue<Vector2>();
     public bool LookIsGamepad => lookAction.activeControl != null && lookAction.activeControl.device is Gamepad;
-    public bool LookEnabled => !lockCursor || Cursor.lockState == CursorLockMode.Locked;
+    public bool LookEnabled => (!lockCursor || Cursor.lockState == CursorLockMode.Locked) && !IsGamePaused;
+
+    static bool IsGamePaused => GameManager.Instance != null && GameManager.Instance.IsPaused;
 
     public bool JumpPressed => jumpAction.WasPressedThisFrame();
     public bool JumpHeld => jumpAction.IsPressed();
@@ -19,6 +21,8 @@ public class PlayerInputHandler : MonoBehaviour
     public bool SprintHeld => sprintAction.IsPressed();
     public bool CrouchPressed => crouchAction.WasPressedThisFrame();
     public bool CrouchHeld => crouchAction.IsPressed();
+    public bool InteractPressed => interactAction.WasPressedThisFrame();
+    public bool InteractHeld => interactAction.IsPressed();
     public bool GravityFlipPressed => flipAction.WasPressedThisFrame();
     
     public bool GravityLeftPressed => gravLeftAction.WasPressedThisFrame();
@@ -49,6 +53,10 @@ public class PlayerInputHandler : MonoBehaviour
         crouchAction.AddBinding("<Keyboard>/c");
         crouchAction.AddBinding("<Gamepad>/buttonEast");
 
+        interactAction = new InputAction("Interact", InputActionType.Button);
+        interactAction.AddBinding("<Keyboard>/e");
+        interactAction.AddBinding("<Gamepad>/buttonWest");
+
         flipAction = new InputAction("GravityFlip", InputActionType.Button);
         flipAction.AddBinding("<Keyboard>/g");
         
@@ -61,7 +69,7 @@ public class PlayerInputHandler : MonoBehaviour
     void OnEnable()
     {
         moveAction.Enable(); lookAction.Enable(); jumpAction.Enable();
-        sprintAction.Enable(); crouchAction.Enable(); flipAction.Enable();
+        sprintAction.Enable(); crouchAction.Enable(); interactAction.Enable(); flipAction.Enable();
         gravLeftAction.Enable(); gravRightAction.Enable();
         SetCursor(lockCursor);
     }
@@ -69,7 +77,7 @@ public class PlayerInputHandler : MonoBehaviour
     void OnDisable()
     {
         moveAction.Disable(); lookAction.Disable(); jumpAction.Disable();
-        sprintAction.Disable(); crouchAction.Disable(); flipAction.Disable();
+        sprintAction.Disable(); crouchAction.Disable(); interactAction.Disable(); flipAction.Disable();
         gravLeftAction.Disable(); gravRightAction.Disable();
         SetCursor(false);
     }
@@ -77,13 +85,13 @@ public class PlayerInputHandler : MonoBehaviour
     void OnDestroy()
     {
         moveAction.Dispose(); lookAction.Dispose(); jumpAction.Dispose();
-        sprintAction.Dispose(); crouchAction.Dispose(); flipAction.Dispose();
+        sprintAction.Dispose(); crouchAction.Dispose(); interactAction.Dispose(); flipAction.Dispose();
         gravLeftAction.Dispose(); gravRightAction.Dispose();
     }
 
     void Update()
     {
-        if (!lockCursor) return;
+        if (!lockCursor || IsGamePaused) return;
         if (Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame)
             SetCursor(false);
         else if (Mouse.current != null && Mouse.current.leftButton.wasPressedThisFrame
