@@ -122,7 +122,7 @@ public class PopUpNotificationManager : MonoBehaviour
         if (Instance != null && Instance != this) { Destroy(gameObject); return; }
         Instance = this;
 
-        if (uiCanvas == null) Debug.LogError("[PopUpNotificationManager] No Canvas found.");
+        // if (uiCanvas == null) Debug.LogError("[PopUpNotificationManager] No Canvas found.");
 
         popUpPrefab = Resources.Load<GameObject>(PopUpPath);
         notificationPrefab = Resources.Load<GameObject>(NotificationPath);
