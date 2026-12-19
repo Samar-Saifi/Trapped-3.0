@@ -1,0 +1,27 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d7a5ed31e05600f4f924a27b15960979, type: 3}
+  m_Name: PhotoPrint_P2
+  m_EditorClassIdentifier: Assembly-CSharp::Trapped.Gameplay.PhotoPrintData
+  printId: P2
+  displayTitle: Staircase
+  targetStageId: A2
+  isRequired: 1
+  isDecoy: 0
+  printTexture: {fileID: 2800000, guid: d1301bf3a3bce6f4fad6aa77054ba674, type: 3}
+  aspectRatio: 1.3333334
+  landmarkUVs:
+  - {x: -0.053737402, y: 0.18072802}
+  - {x: 1.0537374, y: 0.18072802}
+  - {x: 0.29811656, y: 0.8419288}
+  - {x: 0.70188344, y: 0.8419288}
+  decoyMismatchClue: 

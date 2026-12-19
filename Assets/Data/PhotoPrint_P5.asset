@@ -1,0 +1,27 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d7a5ed31e05600f4f924a27b15960979, type: 3}
+  m_Name: PhotoPrint_P5
+  m_EditorClassIdentifier: Assembly-CSharp::Trapped.Gameplay.PhotoPrintData
+  printId: P5
+  displayTitle: Mirror Room
+  targetStageId: A5
+  isRequired: 0
+  isDecoy: 0
+  printTexture: {fileID: 2800000, guid: 0f3f5a9cd302fa24b9117ec0becfdea6, type: 3}
+  aspectRatio: 1.3333334
+  landmarkUVs:
+  - {x: 1.0687037, y: 1.1984073}
+  - {x: -0.06870365, y: 1.1984073}
+  - {x: 1.0687037, y: 0.0011374652}
+  - {x: -0.06870365, y: 0.0011374652}
+  decoyMismatchClue: 
