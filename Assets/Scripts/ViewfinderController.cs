@@ -91,7 +91,37 @@ namespace Trapped.Gameplay
         public void AdjustRoll(float deltaDeg)
         {
             if (!isFraming || Mathf.Abs(deltaDeg) < 0.0001f) return;
-            targetRollDeg = Mathf.Clamp(targetRollDeg + deltaDeg, -35f, 35f);
+            targetRollDeg = Mathf.Repeat(targetRollDeg + deltaDeg + 180f, 360f) - 180f;
+        }
+
+        public void ApplyDynamicFeedback(bool hasTarget, bool isValid, string reason)
+        {
+            lastResult = new AlignmentResult
+            {
+                InViewingRegion = hasTarget,
+                AllowedSide = hasTarget,
+                FacingValid = hasTarget,
+                IsAligned = hasTarget && isValid,
+                Score01 = isValid ? 1f : (hasTarget ? 0.45f : 0f),
+                Whisper = isValid ? "" : (reason ?? "")
+            };
+            Color borderColor = isValid
+                ? new Color(0.24f, 0.92f, 0.48f, 0.94f)
+                : (hasTarget
+                    ? new Color(0.95f, 0.38f, 0.30f, 0.85f)
+                    : new Color(0.90f, 0.90f, 0.92f, 0.62f));
+            if (photoBorderImage != null)
+            {
+                borderColor.a *= openBlend;
+                photoBorderImage.color = borderColor;
+            }
+            if (alignmentLineFill != null)
+            {
+                alignmentLineFill.fillAmount = Mathf.Clamp01(lastResult.Score01);
+                Color lineCol = borderColor;
+                lineCol.a = openBlend * 0.95f;
+                alignmentLineFill.color = lineCol;
+            }
         }
 
         public void ResetRoll()
