@@ -13,6 +13,7 @@ namespace Trapped.Gameplay
         public PlayerBinder playerBinder;
         public PhotoInventory inventory;
         public ViewfinderController viewfinder;
+        public DynamicPlacementSystem dynamicPlacement;
         public HintController hintController;
         public PauseControlsOverlay pauseOverlay;
         public AudioSource sfxSource;
@@ -39,6 +40,10 @@ namespace Trapped.Gameplay
         public event Action OnGameplayCompleted;
 
         readonly List<string> solveOrder = new List<string>();
+        readonly HashSet<string> dynamicallySolvedStages = new HashSet<string>();
+        LadderInteractable activeLadder;
+        DynamicPlacementQuery lastDynamicQuery;
+        List<DynamicPlacementSnapshot> savedCheckpointSnapshots = new List<DynamicPlacementSnapshot>();
 
         Transform currentSafeTransform;
         Vector3 localSafeOffset;
@@ -62,6 +67,13 @@ namespace Trapped.Gameplay
         void Awake()
         {
             BuildAudioClips();
+            if (dynamicPlacement == null)
+            {
+                dynamicPlacement = GetComponent<DynamicPlacementSystem>();
+                if (dynamicPlacement == null)
+                    dynamicPlacement = gameObject.AddComponent<DynamicPlacementSystem>();
+            }
+            dynamicPlacement.Initialize(anchorStations, exitLockedBarrier);
         }
 
         void Start()
@@ -115,6 +127,18 @@ namespace Trapped.Gameplay
                 hintController.Tick(dt, nextRequired, inventory);
 
             // Active ladder climb consumes W/S/Space/E cleanly
+            if (activeLadder != null && activeLadder.IsClimbing)
+            {
+                if (GameplayInput.InteractPressed)
+                    activeLadder.BeginOrDismount(playerBinder.Controller);
+                else
+                    activeLadder.StepClimb(GameplayInput.VerticalAxis(), GameplayInput.JumpPressed, dt);
+
+                if (!activeLadder.IsClimbing) activeLadder = null;
+                if (viewfinder != null) viewfinder.StepVisuals(dt, false, GetActiveWhisper());
+                UpdateMinimalHUD();
+                return;
+            }
             if (ladderInteractable != null && ladderInteractable.IsClimbing)
             {
                 if (GameplayInput.InteractPressed)
@@ -157,21 +181,38 @@ namespace Trapped.Gameplay
                 if (!viewfinder.IsFraming && inventory.ActivePrint != null)
                     viewfinder.SetFraming(true, inventory.ActivePrint, anchorStations);
                 else
+                {
                     viewfinder.SetFraming(false, null, anchorStations);
+                    if (dynamicPlacement != null) dynamicPlacement.HidePreview();
+                }
             }
 
-            AlignmentResult eval = default;
             if (viewfinder != null)
             {
-                if (viewfinder.IsFraming && playerBinder != null && playerBinder.PlayerCamera != null)
+                if (viewfinder.IsFraming && playerBinder != null && playerBinder.PlayerCamera != null && inventory != null && inventory.ActivePrint != null)
                 {
                     if (GameplayInput.ResetRotationPressed) viewfinder.ResetRoll();
                     float rollDelta = GameplayInput.RotationDelta(dt);
                     if (Mathf.Abs(rollDelta) > 0.0001f) viewfinder.AdjustRoll(rollDelta);
 
-                    eval = viewfinder.EvaluateFrame(playerBinder.PlayerCamera, inventory.ActivePrint, anchorStations);
+                    lastDynamicQuery = dynamicPlacement.Evaluate(
+                        playerBinder.PlayerCamera,
+                        inventory.ActivePrint,
+                        viewfinder.RollDegrees,
+                        playerBinder.Controller != null ? playerBinder.Controller.FeetPosition : playerBinder.PlayerCamera.transform.position,
+                        0.35f,
+                        playerBinder.Controller != null ? playerBinder.Controller.StandHeight : 1.8f,
+                        AreMandatoryGatesSolved());
+
+                    dynamicPlacement.UpdatePreview(lastDynamicQuery, true);
+                    viewfinder.ApplyDynamicFeedback(lastDynamicQuery.HasTarget, lastDynamicQuery.IsValid, lastDynamicQuery.Reason);
+
                     if (GameplayInput.PlacePhotoPressed && viewfinder.CanAttemptConfirmNow())
-                        HandlePlaceAttempt(eval, viewfinder.CurrentCandidate);
+                        HandleDynamicPlaceAttempt(lastDynamicQuery);
+                }
+                else if (dynamicPlacement != null)
+                {
+                    dynamicPlacement.HidePreview();
                 }
                 viewfinder.StepVisuals(dt, false, GetActiveWhisper());
             }
@@ -199,8 +240,10 @@ namespace Trapped.Gameplay
 
         public void RecoverFromFall()
         {
+            if (activeLadder != null) { activeLadder.ForceCancel(); activeLadder = null; }
             if (ladderInteractable != null) ladderInteractable.ForceCancel();
             if (viewfinder != null) viewfinder.ClearAll(anchorStations, true);
+            if (dynamicPlacement != null) dynamicPlacement.HidePreview();
             if (playerBinder != null && playerBinder.Controller != null)
             {
                 Vector3 pos = currentSafeTransform != null
@@ -296,9 +339,101 @@ namespace Trapped.Gameplay
             PlayClip(placeClip, 0.55f);
         }
 
+        public void RestoreCheckpointState()
+        {
+            if (dynamicPlacement != null)
+                dynamicPlacement.RestoreSnapshots(savedCheckpointSnapshots);
+            UpdateExitBarrierState();
+        }
+
+        public void HandleDynamicPlaceAttempt(DynamicPlacementQuery query)
+        {
+            if (!query.IsValid)
+            {
+                PhotoAnchorStation hintTarget = FindStation(query.TargetStageId);
+                if (hintController != null && hintTarget != null) hintController.RegisterFailure(hintTarget, inventory);
+                PlayClip(failClip, 0.30f);
+                if (!string.IsNullOrEmpty(query.Reason)) ShowWhisper(query.Reason, 2.4f);
+                return;
+            }
+
+            if (dynamicPlacement.HasRecordForPrint(query.PrintId))
+            {
+                ShowWhisper("Photograph already placed.", 1.8f);
+                PlayClip(failClip, 0.25f);
+                return;
+            }
+
+            Vector3 feet = playerBinder != null && playerBinder.Controller != null ? playerBinder.Controller.FeetPosition : query.Position;
+            Quaternion rot = playerBinder != null && playerBinder.Controller != null ? playerBinder.Controller.transform.rotation : Quaternion.identity;
+
+            DynamicPlacementRecord rec = dynamicPlacement.Place(query, feet, rot, true);
+            if (rec == null) return;
+
+            if (!string.IsNullOrEmpty(query.TargetStageId))
+            {
+                dynamicallySolvedStages.Add(query.TargetStageId);
+                if (!solveOrder.Contains(query.TargetStageId))
+                    solveOrder.Add(query.TargetStageId);
+            }
+
+            savedCheckpointSnapshots = dynamicPlacement.CaptureSnapshots();
+            SetSafeCheckpointAt(feet, rot);
+
+            if (hintController != null) hintController.ResetProgress(anchorStations);
+            if (inventory != null) inventory.ClearActive();
+            if (viewfinder != null)
+            {
+                viewfinder.TriggerConfirmFlash();
+                viewfinder.ClearAll(anchorStations);
+            }
+            dynamicPlacement.HidePreview();
+
+            UpdateExitBarrierState();
+            PlayClip(placeClip, 0.55f);
+        }
+
+        void SetSafeCheckpointAt(Vector3 pos, Quaternion rot)
+        {
+            currentSafeTransform = null;
+            localSafeOffset = transform.InverseTransformPoint(pos);
+            localSafeRotation = Quaternion.Inverse(transform.rotation) * rot;
+            hasSafeLocalOffset = true;
+        }
+
         void TryUndoLastSolve()
         {
-            if (solveOrder.Count == 0 || playerBinder == null || playerBinder.Controller == null) return;
+            if (playerBinder == null || playerBinder.Controller == null) return;
+
+            if (dynamicPlacement != null && dynamicPlacement.Records.Count > 0)
+            {
+                var lastRec = dynamicPlacement.Records[dynamicPlacement.Records.Count - 1];
+                if (!dynamicPlacement.CanSafeUndo(lastRec, playerBinder.Controller.FeetPosition, 0.35f, playerBinder.Controller.StandHeight))
+                {
+                    ShowWhisper("Step clear of the doorway to retrieve the photograph.", 2.0f);
+                    return;
+                }
+                if (viewfinder != null) viewfinder.ClearAll(anchorStations);
+                dynamicPlacement.HidePreview();
+                string undoStage = lastRec.StageId;
+                string undoPrint = lastRec.PrintId;
+                dynamicPlacement.UndoRecord(lastRec);
+
+                if (!string.IsNullOrEmpty(undoStage) && !HasRemainingDynamicRecordForStage(undoStage))
+                {
+                    dynamicallySolvedStages.Remove(undoStage);
+                    solveOrder.Remove(undoStage);
+                }
+
+                savedCheckpointSnapshots = dynamicPlacement.CaptureSnapshots();
+                PhotoPrintData dp = FindPrint(undoPrint);
+                if (dp != null && inventory != null) inventory.Acquire(dp, true);
+                UpdateExitBarrierState();
+                PlayClip(pickupClip, 0.35f);
+                return;
+            }
+
+            if (solveOrder.Count == 0) return;
             string lastId = solveOrder[solveOrder.Count - 1];
             PhotoAnchorStation st = FindStation(lastId);
             if (st == null || !st.IsSolved) return;
@@ -319,12 +454,37 @@ namespace Trapped.Gameplay
             PlayClip(pickupClip, 0.35f);
         }
 
+        bool HasRemainingDynamicRecordForStage(string stageId)
+        {
+            if (dynamicPlacement == null) return false;
+            var recs = dynamicPlacement.Records;
+            for (int i = 0; i < recs.Count; i++)
+                if (string.Equals(recs[i].StageId, stageId, StringComparison.Ordinal)) return true;
+            return false;
+        }
+
         bool TryInteractWithLadder()
         {
-            if (ladderInteractable == null || playerBinder == null || playerBinder.Controller == null) return false;
+            if (playerBinder == null || playerBinder.Controller == null) return false;
+            Vector3 feet = playerBinder.Controller.FeetPosition;
+
+            if (dynamicPlacement != null)
+            {
+                LadderInteractable dynLad = dynamicPlacement.FindNearestLadder(feet);
+                if (dynLad != null)
+                {
+                    if (viewfinder != null) viewfinder.ClearAll(anchorStations);
+                    dynamicPlacement.HidePreview();
+                    activeLadder = dynLad;
+                    dynLad.BeginOrDismount(playerBinder.Controller);
+                    return true;
+                }
+            }
+
+            if (ladderInteractable == null) return false;
             PhotoAnchorStation a4 = FindStation("A4");
             if (a4 == null || !a4.IsSolved) return false;
-            if (!ladderInteractable.CanInteract(playerBinder.Controller.FeetPosition)) return false;
+            if (!ladderInteractable.CanInteract(feet)) return false;
 
             if (viewfinder != null) viewfinder.ClearAll(anchorStations);
             ladderInteractable.BeginOrDismount(playerBinder.Controller);
@@ -366,7 +526,11 @@ namespace Trapped.Gameplay
         void ResetWorldUnsolved()
         {
             solveOrder.Clear();
+            dynamicallySolvedStages.Clear();
+            savedCheckpointSnapshots.Clear();
+            if (activeLadder != null) { activeLadder.ForceCancel(); activeLadder = null; }
             if (ladderInteractable != null) ladderInteractable.ForceCancel();
+            if (dynamicPlacement != null) dynamicPlacement.ClearAll();
             if (viewfinder != null) viewfinder.ClearAll(anchorStations, true);
             if (inventory != null) inventory.ResetAll();
             if (hintController != null) hintController.ResetProgress(anchorStations);
@@ -402,14 +566,17 @@ namespace Trapped.Gameplay
             if (interactPromptText != null)
             {
                 string prompt = "";
-                if (ladderInteractable != null && ladderInteractable.IsClimbing)
+                if ((activeLadder != null && activeLadder.IsClimbing) || (ladderInteractable != null && ladderInteractable.IsClimbing))
                     prompt = "W / S  Climb   |   E  Dismount";
                 else
                 {
-                    PhotoAnchorStation a4 = FindStation("A4");
-                    if (a4 != null && a4.IsSolved && ladderInteractable != null &&
+                    bool canDynLadder = dynamicPlacement != null &&
                         playerBinder != null && playerBinder.Controller != null &&
-                        ladderInteractable.CanInteract(playerBinder.Controller.FeetPosition))
+                        dynamicPlacement.FindNearestLadder(playerBinder.Controller.FeetPosition) != null;
+                    PhotoAnchorStation a4 = FindStation("A4");
+                    if (canDynLadder || (a4 != null && a4.IsSolved && ladderInteractable != null &&
+                        playerBinder != null && playerBinder.Controller != null &&
+                        ladderInteractable.CanInteract(playerBinder.Controller.FeetPosition)))
                         prompt = "E  Climb";
                     else
                     {
@@ -440,7 +607,8 @@ namespace Trapped.Gameplay
             int solvedReq = 0;
             for (int i = 0; i < anchorStations.Length; i++)
             {
-                if (anchorStations[i] != null && anchorStations[i].required && anchorStations[i].IsSolved)
+                var st = anchorStations[i];
+                if (st != null && st.required && (st.IsSolved || dynamicallySolvedStages.Contains(st.stageId)))
                     solvedReq++;
             }
             return solvedReq >= 5;
@@ -448,6 +616,12 @@ namespace Trapped.Gameplay
 
         bool IsPrintUsed(string printId)
         {
+            if (dynamicPlacement != null)
+            {
+                var recs = dynamicPlacement.Records;
+                for (int i = 0; i < recs.Count; i++)
+                    if (string.Equals(recs[i].PrintId, printId, StringComparison.Ordinal)) return true;
+            }
             if (anchorStations == null) return false;
             for (int i = 0; i < anchorStations.Length; i++)
             {
@@ -463,8 +637,9 @@ namespace Trapped.Gameplay
             if (anchorStations == null) return null;
             for (int i = 0; i < anchorStations.Length; i++)
             {
-                if (anchorStations[i] != null && anchorStations[i].required && !anchorStations[i].IsSolved)
-                    return anchorStations[i];
+                var st = anchorStations[i];
+                if (st != null && st.required && !st.IsSolved && !dynamicallySolvedStages.Contains(st.stageId))
+                    return st;
             }
             return null;
         }
