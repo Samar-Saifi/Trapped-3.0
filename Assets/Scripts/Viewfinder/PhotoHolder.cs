@@ -40,7 +40,11 @@ public class PhotoHolder : MonoBehaviour
     private void OnDisable() { raise.Disable(); place.Disable(); next.Disable(); rotate.Disable(); }
     private void OnDestroy() { raise.Dispose(); place.Dispose(); next.Dispose(); rotate.Dispose(); }
 
-    public void AddPhoto(PhotoData photo) => photos.Add(photo);
+    public void AddPhoto(PhotoData photo)
+    {
+        if (photo == null || photos.Contains(photo)) return;
+        photos.Add(photo);
+    }
 
     private void LateUpdate()
     {

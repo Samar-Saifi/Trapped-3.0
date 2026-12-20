@@ -102,8 +102,8 @@ public class GameManager : MonoBehaviour
     {
         if (!togglePauseWithEscape || IsGameOver) return;
 
-        if (Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame)
-            TogglePause(showPauseMenu: true);
+        // if (Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame)
+            // TogglePause(showPauseMenu: true);
     }
 
     private void LateUpdate()

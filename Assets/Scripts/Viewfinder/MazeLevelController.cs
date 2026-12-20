@@ -29,18 +29,19 @@ public class MazeLevelController : MonoBehaviour
         
         showMap = new InputAction("Show Map", InputActionType.Button, mapBinding);
         
-        DisableAbilities();
+        SetupAbilities();
     }
     
     private void OnEnable() { showMap.Enable();}
     private void OnDisable() { showMap.Disable();}
     private void OnDestroy() {showMap.Dispose();}
-    public void DisableAbilities()
+    public void SetupAbilities()
     {
         _parkourAbilities.enableDoubleJump = false;
         _parkourAbilities.enableWallRun = false;
         _parkourAbilities.enableSlide = true;
         _parkourAbilities.enableVault = true;
+        _parkourAbilities.SetAutoLedgePullUp(true);
     }
 
     private void Update()

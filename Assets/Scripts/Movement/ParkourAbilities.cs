@@ -464,6 +464,11 @@ public class ParkourAbilities : MonoBehaviour
         }
     }
 
+    public void SetAutoLedgePullUp(bool value)
+    {
+        ledgeAutoPullUp = value;
+    }
+
     void StartClimb(Vector3 endFeet, float duration, PlayerState state, Vector3 exitVelocity)
     {
         Vector3 up = c.Up;
