@@ -1,0 +1,20 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b36a1192b3e5d445c99c47d7ad0acda6, type: 3}
+  m_Name: Exit
+  m_EditorClassIdentifier: Assembly-CSharp::PhotoData
+  image: {fileID: 2800000, guid: 52e5abcd75e9b413c900eb353a86711d, type: 3}
+  content: {fileID: 7242804360071061889, guid: 636f4d72ab589cc76a38f5e77178beb1, type: 3}
+  verticalFov: 40.4
+  aspect: 1.3333334
+  near: 2.14
+  far: 13
