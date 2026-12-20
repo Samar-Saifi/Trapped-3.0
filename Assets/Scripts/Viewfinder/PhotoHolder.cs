@@ -9,6 +9,11 @@ public class PhotoHolder : MonoBehaviour
     [SerializeField] private float rollStep = 15f;
     [SerializeField, Range(0.3f, 1f)] private float photoOpacity = 0.9f;
 
+    [Header("Equipped Preview (Bottom Right)")]
+    [SerializeField] private bool showEquippedPreview = true;
+    [SerializeField, ShowIfRange(60f, 350f, nameof(showEquippedPreview))] private float previewHeight = 140f;
+    [SerializeField, ShowIfRange(0f, 80f, nameof(showEquippedPreview))] private float previewMargin = 20f;
+
     [Header("Bindings")]
     [SerializeField] private string raiseBinding = "<Mouse>/rightButton";
     [SerializeField] private string placeBinding = "<Mouse>/leftButton";
@@ -82,7 +87,25 @@ public class PhotoHolder : MonoBehaviour
 
     private void OnGUI()
     {
-        if (!raised || Current == null) return;
+        if (Current == null || Current.image == null) return;
+
+        if (!raised)
+        {
+            if (showEquippedPreview && Time.timeScale > 0f)
+            {
+                float h = previewHeight;
+                float w = h * Current.aspect;
+                var rect = new Rect(
+                    Screen.width - w - previewMargin,
+                    Screen.height - h - previewMargin,
+                    w,
+                    h);
+
+                GUI.color = Color.white;
+                GUI.DrawTexture(rect, Current.image, ScaleMode.StretchToFill);
+            }
+            return;
+        }
 
         float scale = Mathf.Tan(Current.verticalFov * 0.5f * Mathf.Deg2Rad)
                     / Mathf.Tan(viewCamera.fieldOfView * 0.5f * Mathf.Deg2Rad);

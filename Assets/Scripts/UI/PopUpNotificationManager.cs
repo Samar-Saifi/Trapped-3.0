@@ -231,10 +231,11 @@ public class PopUpNotificationManager : MonoBehaviour
     {
         if (activePopUps.Count == 0)
         {
-            timeScaleBeforePause = Time.timeScale;
-            Time.timeScale = 0f;
-            Cursor.lockState = CursorLockMode.None;
-            Cursor.visible = true;
+            GameManager.Instance.PauseGame(false);
+            // timeScaleBeforePause = Time.timeScale;
+            // Time.timeScale = 0f;
+            // Cursor.lockState = CursorLockMode.None;
+            // Cursor.visible = true;
             // AudioListener.pause = true;  
         }
     }
@@ -243,9 +244,10 @@ public class PopUpNotificationManager : MonoBehaviour
     {
         if (activePopUps.Count == 0)
         {
-            Time.timeScale = timeScaleBeforePause;
-            Cursor.lockState = CursorLockMode.Locked;
-            Cursor.visible = false;
+            GameManager.Instance.ResumeGame();
+            // Time.timeScale = timeScaleBeforePause;
+            // Cursor.lockState = CursorLockMode.Locked;
+            // Cursor.visible = false;
             // AudioListener.pause = false;  // optional
         }
     }

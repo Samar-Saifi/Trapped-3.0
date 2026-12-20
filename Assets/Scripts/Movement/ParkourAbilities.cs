@@ -9,12 +9,12 @@ public class ParkourAbilities : MonoBehaviour
     [SerializeField] LayerMask wallRunMask = ~0;
 
     [Header("Double Jump")]
-    [SerializeField] bool enableDoubleJump = true;
+    public bool enableDoubleJump = true;
     [SerializeField, ShowIfRange(1, 3, nameof(enableDoubleJump))] int maxAirJumps = 1;
     [SerializeField, ShowIfRange(0.3f, 3f, nameof(enableDoubleJump))] float doubleJumpHeight = 1.1f;
 
     [Header("Slide")]
-    [SerializeField] bool enableSlide = true;
+    public bool enableSlide = true;
     [SerializeField, ShowIfRange(2f, 15f, nameof(enableSlide))] float slideMinEntrySpeed = 6f;
     [SerializeField, ShowIfRange(0f, 10f, nameof(enableSlide))] float slideBoost = 2.5f;
     [SerializeField, ShowIfRange(5f, 25f, nameof(enableSlide))] float slideMaxSpeed = 12f;
@@ -26,7 +26,7 @@ public class ParkourAbilities : MonoBehaviour
     [SerializeField, ShowIfRange(0f, 3f, nameof(enableSlide))] float slideCooldown = 0.4f;
 
     [Header("Wall Running")]
-    [SerializeField] bool enableWallRun = true;
+    public bool enableWallRun = true;
     [SerializeField, ShowIfRange(0f, 15f, nameof(enableWallRun))] float wallRunMinEntrySpeed = 5f;
     [SerializeField, ShowIfRange(2f, 20f, nameof(enableWallRun))] float wallRunSpeed = 8f;
     [SerializeField, ShowIfRange(0.2f, 6f, nameof(enableWallRun))] float wallRunMaxDuration = 2f;
@@ -41,7 +41,7 @@ public class ParkourAbilities : MonoBehaviour
     [SerializeField, ShowIfRange(0f, 10f, nameof(enableWallRun))] float wallRunMaxFallSpeed = 1.5f;
 
     [Header("Wall Jump")]
-    [SerializeField] bool enableWallJump = true;
+    public bool enableWallJump = true;
     [SerializeField, ShowIfRange(0.3f, 3f, nameof(enableWallJump))] float wallJumpHeight = 1.2f;
     [SerializeField, ShowIfRange(0f, 15f, nameof(enableWallJump))] float wallJumpAwaySpeed = 7f;
     [SerializeField, ShowIfRange(0f, 15f, nameof(enableWallJump))] float wallJumpForwardSpeed = 4f;
@@ -51,7 +51,7 @@ public class ParkourAbilities : MonoBehaviour
     [SerializeField, ShowIf(nameof(enableWallJump))] bool wallJumpRestoresAirJumps = true;
 
     [Header("Vaulting")]
-    [SerializeField] bool enableVault = true;
+    public  bool enableVault = true;
     [SerializeField, ShowIfRange(0.2f, 1f, nameof(enableVault))] float vaultMinHeight = 0.5f;
     [SerializeField, ShowIfRange(0.6f, 1.6f, nameof(enableVault))] float vaultMaxHeight = 1.2f;
     [SerializeField, ShowIfRange(0.2f, 1.5f, nameof(enableVault))] float vaultReach = 0.8f;
@@ -60,7 +60,7 @@ public class ParkourAbilities : MonoBehaviour
     [SerializeField, ShowIfRange(0f, 12f, nameof(enableVault))] float vaultExitSpeed = 4f;
 
     [Header("Ledge Grab")]
-    [SerializeField] bool enableLedgeGrab = true;
+    public  bool enableLedgeGrab = true;
     [SerializeField, ShowIfRange(0.2f, 1.5f, nameof(enableLedgeGrab))] float ledgeGrabReach = 0.8f;
     [SerializeField, ShowIfRange(0f, 1f, nameof(enableLedgeGrab))] float ledgeGrabAboveHead = 0.5f;
     [SerializeField, ShowIfRange(0.05f, 0.6f, nameof(enableLedgeGrab))] float ledgeGrabTime = 0.15f;
