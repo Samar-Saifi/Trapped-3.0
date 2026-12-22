@@ -1,6 +1,7 @@
 using System;
 using UnityEngine;
 using UnityEngine.InputSystem;
+using UnityEngine.SceneManagement;
 
 public enum PlayerState { Normal, Sliding, WallRunning, Vaulting, LedgeHanging, LedgeClimbing }
 
@@ -221,12 +222,14 @@ public class FirstPersonController : MonoBehaviour
 
         if (Keyboard.current.rKey.wasPressedThisFrame)
         {
-            BeginScriptedMove();
-            PopUpNotificationManager.Instance.ShowPopUp("Reset", "Resetting Player Position, Shall we reset??", UIAnimationType.Fade);
-            // PopUpNotificationManager.Instance.ShowNotification("Resetting Player Position", UIAnimationSettings.Fade(0.4f));
+            // BeginScriptedMove();
+            
+            // PopUpNotificationManager.Instance.ShowPopUp("Reset", "Resetting Player Position, Shall we reset??", UIAnimationType.Fade);
+            SceneManager.LoadScene("Maze");
+            PopUpNotificationManager.Instance.ShowNotification("Resetting Player Position", UIAnimationSettings.Fade(0.4f));
             // transform.position = position;
-            rb.position = position;
-            EndScriptedMove(Vector3.zero);
+            // rb.position = position;
+            // EndScriptedMove(Vector3.zero);
         }
     }
 
