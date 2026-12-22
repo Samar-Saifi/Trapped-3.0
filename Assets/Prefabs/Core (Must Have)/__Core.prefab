@@ -116,6 +116,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 8296f4202d7b78c5a9566d2295072ad6, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::PopUpNotificationManager
+  uiCanvas: {fileID: 6734433836694215768}
   defaultPopUpAnimation:
     type: 4
     duration: 0.3
