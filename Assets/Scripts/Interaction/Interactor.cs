@@ -18,6 +18,13 @@ public class Interactor : MonoBehaviour
     [SerializeField] private LayerMask interactableMask = ~0;
     [SerializeField] private QueryTriggerInteraction triggerInteraction = QueryTriggerInteraction.Collide;
     
+    [Header("Prompt")]
+    [SerializeField] private bool showPrompt = true;
+    [SerializeField, ShowIf(nameof(showPrompt))] private string promptPrefix = "[E] ";
+    [SerializeField, ShowIfRange(12, 48, nameof(showPrompt))] private int promptFontSize = 20;
+    [SerializeField, ShowIfRange(-200f, 200f, nameof(showPrompt))] private float promptVerticalOffset = 40f;
+    [SerializeField, ShowIf(nameof(showPrompt))] private Color promptColor = Color.white;
+
     [Header("Debug")]
     [SerializeField] private bool drawGizmos = true;
 
@@ -29,6 +36,7 @@ public class Interactor : MonoBehaviour
     public event Action<IInteractable> Interacted;
 
     private bool hasHit;
+    private GUIStyle promptStyle;
 
     private void Awake()
     {
@@ -121,6 +129,39 @@ public class Interactor : MonoBehaviour
             return true;
 
         return false;
+    }
+
+    private void OnGUI()
+    {
+        if (!showPrompt || IsInteractionBlocked()) return;
+        if (CurrentTarget == null || !CurrentTarget.CanInteract(this)) return;
+
+        if (promptStyle == null)
+        {
+            promptStyle = new GUIStyle(GUI.skin.label)
+            {
+                alignment = TextAnchor.MiddleCenter,
+                fontStyle = FontStyle.Bold
+            };
+        }
+
+        promptStyle.fontSize = promptFontSize;
+        promptStyle.normal.textColor = promptColor;
+
+        string text = $"{promptPrefix}{CurrentTarget.InteractionPrompt}";
+        var rect = new Rect(
+            Screen.width * 0.5f - 250f,
+            Screen.height * 0.5f + promptVerticalOffset - 20f,
+            500f,
+            40f);
+
+        GUI.color = new Color(0f, 0f, 0f, 0.75f);
+        promptStyle.normal.textColor = new Color(0f, 0f, 0f, 0.75f);
+        GUI.Label(new Rect(rect.x + 1f, rect.y + 1f, rect.width, rect.height), text, promptStyle);
+
+        GUI.color = Color.white;
+        promptStyle.normal.textColor = promptColor;
+        GUI.Label(rect, text, promptStyle);
     }
 
     private void OnDrawGizmosSelected()

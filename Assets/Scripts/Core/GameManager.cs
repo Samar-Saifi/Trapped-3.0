@@ -3,6 +3,7 @@ using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.SceneManagement;
 
+[DefaultExecutionOrder(-100)]
 public class GameManager : MonoBehaviour
 {
     public static GameManager Instance { get; private set; }
@@ -101,8 +102,8 @@ public class GameManager : MonoBehaviour
     {
         if (!togglePauseWithEscape || IsGameOver) return;
 
-        if (Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame)
-            TogglePause(showPauseMenu: true);
+        // if (Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame)
+            // TogglePause(showPauseMenu: true);
     }
 
     private void LateUpdate()
@@ -333,6 +334,8 @@ public class GameManager : MonoBehaviour
     {
         return uiCanvas;
     }
+    
+    public FirstPersonController GetFirstPersonController(){ return playerController; }
 
     private static void SetCursorUnlocked(bool unlocked)
     {

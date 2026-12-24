@@ -449,8 +449,8 @@ Transform:
   m_GameObject: {fileID: 89260440}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 8.06, y: 3.6, z: 32.58}
-  m_LocalScale: {x: 0.83762, y: 7.496589, z: 16.619328}
+  m_LocalPosition: {x: 8.06, y: 7.24, z: 32.58}
+  m_LocalScale: {x: 0.83762, y: 19.51, z: 16.619328}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 0}
@@ -785,8 +785,8 @@ Transform:
   m_GameObject: {fileID: 303535739}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 2.12, y: 3.6, z: 18.47}
-  m_LocalScale: {x: 0.83762, y: 7.496589, z: 16.619328}
+  m_LocalPosition: {x: 2.12, y: 7.24, z: 18.47}
+  m_LocalScale: {x: 0.83762, y: 19.51, z: 16.619328}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 0}
@@ -1345,8 +1345,8 @@ Transform:
   m_GameObject: {fileID: 842384080}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 1, z: 0, w: 0}
-  m_LocalPosition: {x: 8.47, y: 3.6, z: 7.43}
-  m_LocalScale: {x: 0.83762, y: 7.496589, z: 16.619328}
+  m_LocalPosition: {x: 8.47, y: 7.24, z: 7.43}
+  m_LocalScale: {x: 0.83762, y: 19.51, z: 16.619328}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 0}
@@ -2466,7 +2466,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::PhotoHolder
   photos:
   - {fileID: 11400000, guid: 71eeade91f2202bacbd673884f9a9bb0, type: 2}
-  consumeOnUse: 0
+  consumeOnUse: 1
   rollStep: 15
   photoOpacity: 0.9
   raiseBinding: <Mouse>/rightButton
@@ -2581,9 +2581,15 @@ PrefabInstance:
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
       objectReference: {fileID: 0}
+<<<<<<< HEAD
     - target: {fileID: 8291378378444201590, guid: 939db2fd1b8d00ffd8e38dcd0cd0d4b7, type: 3}
       propertyPath: startsUnlocked
       value: 0
+=======
+    - target: {fileID: 8126281572399734077, guid: 939db2fd1b8d00ffd8e38dcd0cd0d4b7, type: 3}
+      propertyPath: enableLedgeGrab
+      value: 1
+>>>>>>> 0971b1115809eec9a217cab1454e8ff36e2f25c1
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
