@@ -2581,9 +2581,15 @@ PrefabInstance:
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
       objectReference: {fileID: 0}
+<<<<<<< HEAD
+    - target: {fileID: 8291378378444201590, guid: 939db2fd1b8d00ffd8e38dcd0cd0d4b7, type: 3}
+      propertyPath: startsUnlocked
+      value: 0
+=======
     - target: {fileID: 8126281572399734077, guid: 939db2fd1b8d00ffd8e38dcd0cd0d4b7, type: 3}
       propertyPath: enableLedgeGrab
       value: 1
+>>>>>>> 0971b1115809eec9a217cab1454e8ff36e2f25c1
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
