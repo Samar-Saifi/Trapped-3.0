@@ -16,7 +16,6 @@ GameObject:
   - component: {fileID: 1642006947573751971}
   - component: {fileID: 8126281572399734077}
   - component: {fileID: 8291378378444201590}
-  - component: {fileID: 2537583561360419937}
   m_Layer: 3
   m_Name: Player
   m_TagString: Untagged
@@ -34,7 +33,7 @@ Transform:
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 6.59, y: 2.58, z: -2.99}
-  m_LocalScale: {x: 2, y: 2, z: 2}
+  m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 4335526762716989843}
@@ -278,27 +277,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::GravityDeviceController
   playerController: {fileID: 2708944416882286186}
   deviceEnabled: 1
-  startsUnlocked: 1
---- !u!114 &2537583561360419937
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1132915822028108581}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 48c18b8b1a64c6beabc4f1061d7880a7, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::PhotoHolder
-  photos:
-  - {fileID: 11400000, guid: 71eeade91f2202bacbd673884f9a9bb0, type: 2}
-  consumeOnUse: 0
-  rollStep: 15
-  photoOpacity: 0.9
-  raiseBinding: <Mouse>/rightButton
-  placeBinding: <Keyboard>/e
-  nextBinding: <Keyboard>/tab
+  startsUnlocked: 0
 --- !u!1 &1341095398210694554
 GameObject:
   m_ObjectHideFlags: 0
