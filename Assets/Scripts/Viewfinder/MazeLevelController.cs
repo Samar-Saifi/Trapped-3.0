@@ -11,7 +11,12 @@ public class MazeLevelController : MonoBehaviour
     private InputAction showMap;
     private Camera sourceCamera;
     
+    [SerializeField] private FloorTrail trail;
+    
+    [SerializeField] private float overviewFOV = 15;
+    [SerializeField] private float yLoc = 450f;
     [SerializeField] private float overviewCooldownTime = 60f;
+    
     private float overviewTimer;
     private bool timerRunning;
     
@@ -28,6 +33,10 @@ public class MazeLevelController : MonoBehaviour
         if (_parkourAbilities == null) {Debug.LogError("ParkourAbilities not found");}
         
         showMap = new InputAction("Show Map", InputActionType.Button, mapBinding);
+        if(trail == null) trail = GetComponent<FloorTrail>();
+
+        trail.SetDrawing(true);
+        trail.SetVisibility(false);
         
         SetupAbilities();
     }
@@ -73,15 +82,17 @@ public class MazeLevelController : MonoBehaviour
         float targetFOV = sourceCamera.fieldOfView;
         
         LeanTween.move(overviewCamera.gameObject, targetPos, 0.8f).setEase(LeanTweenType.easeInOutCubic);
-        Camera over = overviewCamera.GetComponent<Camera>();
+        Camera over = overviewCamera.GetComponent<Camera>(); 
         LeanTween.value(overviewCamera.gameObject, 0f, 1f, 0.8f).setEase(LeanTweenType.easeInExpo)
             .setOnUpdate((float t) =>
             {
                 overviewCamera.rotation = Quaternion.Slerp(startRot, targetRot, t);
-                over.fieldOfView = Mathf.Lerp(15, targetFOV, t);
+                over.fieldOfView = Mathf.Lerp(overviewFOV, targetFOV, t);
                 
             }).setOnComplete(() =>
             {
+                trail.SetVisibility(false);
+
                 overviewTimer = overviewCooldownTime;
                 timerRunning = true;
                 overviewCamera.gameObject.SetActive(false);
@@ -105,7 +116,7 @@ public class MazeLevelController : MonoBehaviour
 
         LeanTween.cancel(overviewCamera.gameObject);
 
-        Vector3 targetPos = new Vector3(0f, 450f, 0f);
+        Vector3 targetPos = new Vector3(0f, yLoc, 0f);
         Quaternion startRot = overviewCamera.rotation;
         Quaternion targetRot = Quaternion.Euler(90f, 0f, 0f);
 
@@ -114,12 +125,13 @@ public class MazeLevelController : MonoBehaviour
 
         Camera over = overviewCamera.GetComponent<Camera>(); 
         float startFOV = over.fieldOfView;
+        trail.SetVisibility(true);
         LeanTween.value(overviewCamera.gameObject, 0f, 1f, 0.8f)
             .setEase(LeanTweenType.easeInOutCubic)
             .setOnUpdate((float t) =>
             {
                 overviewCamera.rotation = Quaternion.Slerp(startRot, targetRot, t);
-                over.fieldOfView = Mathf.Lerp(startFOV, 15, t);
+                over.fieldOfView = Mathf.Lerp(startFOV, overviewFOV, t);
             });
     }
 }
