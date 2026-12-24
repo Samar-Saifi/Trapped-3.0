@@ -2,7 +2,7 @@ using UnityEngine;
 
 public class PhotoData : ScriptableObject
 {
-    public Texture2D image;
+    public Sprite image;
     public GameObject content;
     public float verticalFov = 50f;
     public float aspect = 4f / 3f;

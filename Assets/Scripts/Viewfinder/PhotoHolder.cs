@@ -106,7 +106,7 @@ public class PhotoHolder : MonoBehaviour
                     h);
 
                 GUI.color = Color.white;
-                GUI.DrawTexture(rect, Current.image, ScaleMode.StretchToFill);
+                GUI.DrawTexture(rect, Current.image.texture, ScaleMode.StretchToFill);
             }
             return;
         }
@@ -120,6 +120,6 @@ public class PhotoHolder : MonoBehaviour
         GUIUtility.RotateAroundPivot(-roll, center);
         GUI.color = new Color(1f, 1f, 1f, photoOpacity);
         GUI.DrawTexture(new Rect(center.x - width * 0.5f, center.y - height * 0.5f, width, height),
-            Current.image, ScaleMode.StretchToFill);
+            Current.image.texture, ScaleMode.StretchToFill);
     }
 }

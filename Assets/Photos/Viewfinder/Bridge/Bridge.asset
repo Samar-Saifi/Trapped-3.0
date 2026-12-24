@@ -12,8 +12,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: b36a1192b3e5d445c99c47d7ad0acda6, type: 3}
   m_Name: Bridge
   m_EditorClassIdentifier: Assembly-CSharp::PhotoData
-  image: {fileID: 2800000, guid: 21e0458a0e065ce63bc55f2b36e16c22, type: 3}
-  content: {fileID: 6647373323933196371, guid: 51736879178d5108ea0f9e8736edd40f, type: 3}
+  image: {fileID: 7265813586516431896, guid: 21e0458a0e065ce63bc55f2b36e16c22, type: 3}
+  content: {fileID: 7166598746011608049, guid: 51736879178d5108ea0f9e8736edd40f, type: 3}
   verticalFov: 38.1
   aspect: 1.3333334
   near: 1
