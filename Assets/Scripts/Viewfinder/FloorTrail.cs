@@ -36,6 +36,7 @@ public class FloorTrail : MonoBehaviour
     private readonly List<Vector3> points = new List<Vector3>();
     private InputAction toggleAction;
     private InputAction clearAction;
+    
 
     private void Awake()
     {

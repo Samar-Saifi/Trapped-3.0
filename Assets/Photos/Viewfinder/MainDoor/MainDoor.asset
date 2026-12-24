@@ -12,8 +12,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: b36a1192b3e5d445c99c47d7ad0acda6, type: 3}
   m_Name: MainDoor
   m_EditorClassIdentifier: Assembly-CSharp::PhotoData
-  image: {fileID: 2800000, guid: c0647acb52be3fb6e918c88d8c65f052, type: 3}
-  content: {fileID: 201453453923517339, guid: e2ac7a8ccd72e3949a5ede68d0f0aa88, type: 3}
+  image: {fileID: -5109825637051235667, guid: c0647acb52be3fb6e918c88d8c65f052, type: 3}
+  content: {fileID: 7530551212658937390, guid: e2ac7a8ccd72e3949a5ede68d0f0aa88, type: 3}
   verticalFov: 50
   aspect: 1.3333334
   near: 1.6

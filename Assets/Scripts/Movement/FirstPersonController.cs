@@ -628,6 +628,8 @@ public class FirstPersonController : MonoBehaviour
         v = Vector3.ProjectOnPlane(v, Up);
         return v.sqrMagnitude > 1e-6f ? v.normalized : Vector3.zero;
     }
+    
+    public void SetSprintSpeed(float speed) => sprintSpeed = speed;
 
     void OnDrawGizmosSelected()
     {

@@ -1,4 +1,5 @@
 using System.IO;
+using System.Runtime.InteropServices;
 using UnityEditor;
 using UnityEngine;
 using UnityEngine.Rendering;
@@ -48,6 +49,7 @@ public class PhotoStudioEditor : Editor
         var importer = (TextureImporter)AssetImporter.GetAtPath(imagePath);
         importer.npotScale = TextureImporterNPOTScale.None;
         importer.wrapMode = TextureWrapMode.Clamp;
+        importer.textureType = TextureImporterType.Sprite;
         importer.mipmapEnabled = false;
         importer.SaveAndReimport();
 
@@ -67,7 +69,7 @@ public class PhotoStudioEditor : Editor
             data = CreateInstance<PhotoData>();
             AssetDatabase.CreateAsset(data, dataPath);
         }
-        data.image = AssetDatabase.LoadAssetAtPath<Texture2D>(imagePath);
+        data.image = AssetDatabase.LoadAssetAtPath<Sprite>(imagePath);
         data.content = prefab;
         data.verticalFov = studio.verticalFov;
         data.aspect = studio.aspect;
