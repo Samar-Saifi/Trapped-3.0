@@ -15,7 +15,7 @@ public class Computer : MonoBehaviour,IInteractable
     // Start is called once before the first execution of Update after the MonoBehaviour is created
     void Start()
     {
-        passwordUI.SetActive(false); // Ensure the password UI is hidden at the start
+        //passwordUI.SetActive(false); // Ensure the password UI is hidden at the start
     }
 
     public void submitPassword()
@@ -49,7 +49,7 @@ public class Computer : MonoBehaviour,IInteractable
     public void Interact(Interactor interactor)
     {
         toggleUI();
-        Time.timeScale = 0f; // Pause the game when the computer is interacted with
+        //Time.timeScale = 0f; // Pause the game when the computer is interacted with
         passwordUI.SetActive(true); // Show the password UI when the computer is interacted with
     }
 }
