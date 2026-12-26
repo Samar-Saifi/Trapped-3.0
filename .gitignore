@@ -39,6 +39,7 @@
 
 # Visual Studio cache directory
 .vs/
+.zed/
 
 # Gradle cache directory
 .gradle/
@@ -49,6 +50,7 @@ ExportedObj/
 *.csproj
 *.unityproj
 *.sln
+*.slnx
 *.suo
 *.tmp
 *.user
@@ -78,6 +80,11 @@ mono_crash.*
 *.unitypackage
 *.unitypackage.meta
 *.app
+
+
+# Custom Editor script to compile scripts after save 🥲
+Assets/Editor/AutoRefreshOnSave.cs
+Assets/Editor/AutoRefreshOnSave.cs.meta
 
 # Crashlytics generated file
 crashlytics-build.properties
