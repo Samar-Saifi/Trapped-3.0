@@ -219,18 +219,6 @@ public class FirstPersonController : MonoBehaviour
         if (inputHandler.GravityFlipPressed) flipLatch = true;
         if (inputHandler.GravityLeftPressed) leftLatch = true;
         if (inputHandler.GravityRightPressed) rightLatch = true;
-
-        if (Keyboard.current.rKey.wasPressedThisFrame)
-        {
-            // BeginScriptedMove();
-            
-            // PopUpNotificationManager.Instance.ShowPopUp("Reset", "Resetting Player Position, Shall we reset??", UIAnimationType.Fade);
-            SceneManager.LoadScene("Maze");
-            PopUpNotificationManager.Instance.ShowNotification("Resetting Player Position", UIAnimationSettings.Fade(0.4f));
-            // transform.position = position;
-            // rb.position = position;
-            // EndScriptedMove(Vector3.zero);
-        }
     }
 
     public void AddYaw(float degrees)
@@ -640,6 +628,8 @@ public class FirstPersonController : MonoBehaviour
         v = Vector3.ProjectOnPlane(v, Up);
         return v.sqrMagnitude > 1e-6f ? v.normalized : Vector3.zero;
     }
+    
+    public void SetSprintSpeed(float speed) => sprintSpeed = speed;
 
     void OnDrawGizmosSelected()
     {

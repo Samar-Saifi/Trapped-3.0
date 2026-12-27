@@ -1,3 +1,4 @@
+using System;
 using UnityEngine;
 
 public class PhotoStand : MonoBehaviour, IInteractable
@@ -18,6 +19,11 @@ public class PhotoStand : MonoBehaviour, IInteractable
     public bool CanInteract(Interactor interactor)
     {
         return photoData != null && (!takeOnce || !taken);
+    }
+
+    private void Awake()
+    {
+        if (photoVisual && photoData) photoVisual.GetComponent<SpriteRenderer>().sprite = photoData.image;
     }
 
     public void Interact(Interactor interactor)
