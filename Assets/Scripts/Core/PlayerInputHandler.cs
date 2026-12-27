@@ -9,9 +9,18 @@ public class PlayerInputHandler : MonoBehaviour
     InputAction moveAction, lookAction, jumpAction, sprintAction, crouchAction, interactAction, flipAction, gravLeftAction, gravRightAction;
     
     public Vector2 Move => moveAction.ReadValue<Vector2>();
-    public Vector2 Look => lookAction.ReadValue<Vector2>();
+    public Vector2 Look => lookInputEnabled ? lookAction.ReadValue<Vector2>() : Vector2.zero;
     public bool LookIsGamepad => lookAction.activeControl != null && lookAction.activeControl.device is Gamepad;
     public bool LookEnabled => (!lockCursor || Cursor.lockState == CursorLockMode.Locked) && !IsGamePaused;
+
+    // Interaction also checks LookEnabled. Gate rotation input without invalidating focus.
+    private bool lookInputEnabled = true;
+    public bool SetLookEnabled(bool enabled)
+    {
+        bool previous = lookInputEnabled;
+        lookInputEnabled = enabled;
+        return previous;
+    }
 
     static bool IsGamePaused => GameManager.Instance != null && GameManager.Instance.IsPaused;
 
