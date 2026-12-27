@@ -68,6 +68,7 @@ public class ParkourAbilities : MonoBehaviour
     [SerializeField, ShowIfRange(0f, 3f, nameof(enableLedgeGrab))] float ledgeDropCooldown = 0.6f;
     [SerializeField, ShowIf(nameof(enableLedgeGrab))] bool ledgeAutoPullUp;
     [SerializeField, ShowIf(nameof(enableLedgeGrab))] bool ledgeRequiresForwardInput = true;
+    [SerializeField, ShowIf(nameof(enableLedgeGrab))] bool ledgeRequiresJumpInput = false;
     [SerializeField, ShowIf(nameof(enableLedgeGrab))] bool ledgeGrabRestoresAirJumps = true;
 
     [Header("Debug")]
@@ -131,6 +132,7 @@ public class ParkourAbilities : MonoBehaviour
             case PlayerState.Sliding:       TickSlide(dt); return;
         }
 
+        if (TryStartVault())     { TickClimb(dt); return; }
         if (TryStartLedgeGrab()) { TickHang(dt); return; }
         if (TryStartWallRun())   { TickWallRun(dt); return; }
         if (TryStartSlide())     { TickSlide(dt); }
@@ -156,7 +158,7 @@ public class ParkourAbilities : MonoBehaviour
         if (c.State == PlayerState.WallRunning) return TryWallJump(wallNormal, wallRunDir);
         if (c.State != PlayerState.Normal && c.State != PlayerState.Sliding) return false;
 
-        if (c.IsGrounded) return c.State == PlayerState.Normal && TryStartVault();
+        if (c.IsGrounded) return false;
         return TryWallJumpFromNearbyWall();
     }
 
@@ -410,7 +412,9 @@ public class ParkourAbilities : MonoBehaviour
 
     bool TryStartVault()
     {
-        if (!enableVault || c.HorizontalSpeed < vaultMinSpeed) return false;
+        if (!enableVault || c.IsGrounded) return false;
+        if (c.InputHandler.Move.y <= 0.1f) return false;
+        if (c.HorizontalSpeed < vaultMinSpeed * 0.5f) return false;
         if (!ProbeObstacle(c.Forward, vaultReach, vaultMinHeight, vaultMaxHeight, out Probe p)) return false;
 
         StartClimb(p.standFeet, vaultDuration, PlayerState.Vaulting, c.Forward * vaultExitSpeed);
@@ -423,6 +427,7 @@ public class ParkourAbilities : MonoBehaviour
         if (!enableLedgeGrab || c.IsGrounded || ledgeCooldownTimer > 0f) return false;
         if (c.VerticalVelocity > 1.5f) return false;   
         if (ledgeRequiresForwardInput && c.InputHandler.Move.y < 0.1f) return false;
+        if (ledgeRequiresJumpInput && !c.InputHandler.JumpHeld) return false;
 
         float stand = c.StandHeight;
         if (!ProbeObstacle(c.Forward, ledgeGrabReach, stand * 0.7f, stand + ledgeGrabAboveHead, out Probe p)) return false;
@@ -467,6 +472,11 @@ public class ParkourAbilities : MonoBehaviour
     public void SetAutoLedgePullUp(bool value)
     {
         ledgeAutoPullUp = value;
+    }
+
+    public void SetLedgeRequiresJumpInput(bool value)
+    {
+        ledgeRequiresJumpInput = value;
     }
 
     void StartClimb(Vector3 endFeet, float duration, PlayerState state, Vector3 exitVelocity)
