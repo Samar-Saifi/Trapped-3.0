@@ -1,103 +1,78 @@
-
-using UnityEngine;
-using UnityEngine.UI;
-using UnityEngine.InputSystem;
-using TMPro;
 using System;
+using UnityEngine;
+using UnityEngine.InputSystem;
 
-[DisallowMultipleComponent]
-public class ReactionQTE : MonoBehaviour
+public sealed class ReactionQTE : GeneratorChallenge
 {
-    [Header("QTE UI")]
-    [SerializeField] private GameObject qtePanel;
-    [SerializeField] private TMP_Text keyDisplay;
-    [SerializeField] private Image timerFill;
+    public ReactionQTE(Key key, float seconds) : base(key, seconds) { }
 
-    private readonly Key[] possibleKeys =
+    protected override ChallengeResult Evaluate(ChallengeInput input, float delta) =>
+        input.Press == Target ? ChallengeResult.Success : ChallengeResult.Running;
+}
+
+public sealed class TimingQTE : GeneratorChallenge
+{
+    public float Angle { get; private set; }
+    public float Center { get; }
+    public float Width { get; }
+    private readonly float speed;
+
+    public TimingQTE(Key key, ChallengeSettings settings, float center) : base(key, settings.timingSeconds)
     {
-        Key.R, Key.T, Key.Y, Key.F,
-        Key.H, Key.V, Key.B, Key.N
-    };
-
-    private Key targetKey;
-    private float timeRemaining;
-    private float totalTime;
-    private bool isActive;
-
-    public bool IsActive => isActive;
-    public string TargetKey => targetKey.ToString();
-    public float TimeRemaining => timeRemaining;
-
-    public float TimerProgress => totalTime > 0
-        ? Mathf.Clamp01(timeRemaining / totalTime) : 0f;
-
-    public event Action<bool> OnCompleted;
-
-    private void Start()
-    {
-        qtePanel.SetActive(false);
+        Center = center;
+        Width = settings.arcDegrees;
+        speed = settings.degreesPerSecond;
     }
 
-    public void Begin(GeneratorQTE.Difficulty difficulty)
+    protected override ChallengeResult Evaluate(ChallengeInput input, float delta)
     {
-        targetKey = possibleKeys[
-            UnityEngine.Random.Range(0, possibleKeys.Length)];
+        // Evaluate the needle position the player actually saw before this frame.
+        if (input.Press == Target)
+            return Mathf.Abs(Mathf.DeltaAngle(Angle, Center)) <= Width / 2
+                ? ChallengeResult.Success : ChallengeResult.Failure;
+        Angle = Mathf.Repeat(Angle + speed * delta, 360);
+        return ChallengeResult.Running;
+    }
+}
 
-        totalTime = difficulty switch
-        {
-            GeneratorQTE.Difficulty.Easy => 3f,
-            GeneratorQTE.Difficulty.Medium => 2f,
-            GeneratorQTE.Difficulty.Hard => 1f,
-            _ => 3f
-        };
+public sealed class SequenceQTE : GeneratorChallenge
+{
+    public Key[] Keys { get; }
+    public int Index { get; private set; }
 
-        timeRemaining = totalTime;
-        isActive = true;
-
-        keyDisplay.text = targetKey.ToString();
-        timerFill.fillAmount = 1f;
-        qtePanel.SetActive(true);
+    public SequenceQTE(Func<Key> draw, ChallengeSettings settings) : base(Key.None, settings.sequenceSeconds)
+    {
+        Keys = new Key[settings.sequenceLength];
+        for (int i = 0; i < Keys.Length; i++) Keys[i] = draw();
+        Target = Keys[0];
     }
 
-    private void Update()
+    protected override ChallengeResult Evaluate(ChallengeInput input, float delta)
     {
-        if (!isActive) return;
+        if (input.Press != Target) return ChallengeResult.Running;
+        if (++Index == Keys.Length) return ChallengeResult.Success;
+        Target = Keys[Index];
+        return ChallengeResult.Running;
+    }
+}
 
-        timeRemaining -= Time.deltaTime;
-        timerFill.fillAmount = TimerProgress;
+public sealed class HoldQTE : GeneratorChallenge
+{
+    public float Charge { get; private set; }
+    private readonly float duration;
+    private bool holding;
 
-        if (timeRemaining <= 0f)
-        {
-            Finish(false);
-            return;
-        }
-
-        if (Keyboard.current == null) return;
-
-        foreach (Key key in possibleKeys)
-        {
-            if (Keyboard.current[key].wasPressedThisFrame)
-            {
-                Finish(key == targetKey);
-                return;
-            }
-        }
+    public HoldQTE(Key key, ChallengeSettings settings) : base(key, settings.holdTimeout)
+    {
+        duration = settings.holdSeconds;
     }
 
-    private void Finish(bool success)
+    protected override ChallengeResult Evaluate(ChallengeInput input, float delta)
     {
-        Cancel();
-
-        Debug.Log(success ? "QTE Passed!" : "QTE Failed!");
-
-        OnCompleted?.Invoke(success);
-    }
-
-    public void Cancel()
-    {
-        isActive = false;
-
-        if (qtePanel != null)
-            qtePanel.SetActive(false);
+        if (!holding && input.Press != Target) return ChallengeResult.Running;
+        if (!input.Held || input.Released) return ChallengeResult.Failure;
+        if (holding) Charge = Mathf.Clamp01(Charge + delta / duration);
+        holding = true;
+        return Charge >= 1 ? ChallengeResult.Success : ChallengeResult.Running;
     }
 }
