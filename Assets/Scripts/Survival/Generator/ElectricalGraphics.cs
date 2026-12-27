@@ -25,8 +25,12 @@ public sealed partial class GeneratorGraphics
             Label(0, panelY + 49, 23, Green, null).SetText("SAFE  {0:0} - {1:0} V", voltage.Low, voltage.High);
             Label(-188, panelY - 7, 22, Red, "0 V");
             Label(188, panelY - 7, 22, Red, "100 V");
-            Label(0, panelY - 43, 23, White, null).SetText("STABLE  {0:0}%", voltage.Charge * 100);
-            Label(0, panelY - 109, 23, White, "HOLD J TO RAISE / RELEASE TO LOWER");
+            if (voltage.Preparation > 0)
+                Label(0, panelY - 43, 23, Amber, null).SetText("GET READY  {0:1} s", voltage.Preparation);
+            else
+                Label(0, panelY - 43, 23, White, null).SetText("STABLE  {0:0}%", voltage.Charge * 100);
+            Label(0, panelY - 96, 25, White, "HOLD J TO INCREASE VOLTAGE");
+            Label(0, panelY - 121, 20, White, "RELEASE J TO LOWER VOLTAGE");
         }
         else if (active is WiringQTE wires)
         {

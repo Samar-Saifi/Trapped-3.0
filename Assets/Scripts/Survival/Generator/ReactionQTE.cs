@@ -4,7 +4,7 @@ using UnityEngine.InputSystem;
 
 public sealed class ReactionQTE : GeneratorChallenge
 {
-    public ReactionQTE(Key key, float seconds) : base(key, seconds) { }
+    public ReactionQTE(Key key, float seconds) : base(key, seconds) => Solution = key.ToString();
 
     protected override ChallengeResult Evaluate(ChallengeInput input, float delta) =>
         input.Press == Target ? ChallengeResult.Success : ChallengeResult.Running;
@@ -20,6 +20,7 @@ public sealed class TimingQTE : GeneratorChallenge
     public TimingQTE(Key key, ChallengeSettings settings, float center) : base(key, settings.timingSeconds)
     {
         Center = center;
+        Solution = $"{key}:{Mathf.RoundToInt(center)}";
         Width = settings.arcDegrees;
         speed = settings.degreesPerSecond;
     }
@@ -45,6 +46,7 @@ public sealed class SequenceQTE : GeneratorChallenge
         Keys = new Key[settings.sequenceLength];
         for (int i = 0; i < Keys.Length; i++) Keys[i] = draw();
         Target = Keys[0];
+        Solution = string.Join(",", Keys);
     }
 
     protected override ChallengeResult Evaluate(ChallengeInput input, float delta)
@@ -65,6 +67,7 @@ public sealed class HoldQTE : GeneratorChallenge
     public HoldQTE(Key key, ChallengeSettings settings) : base(key, settings.holdTimeout)
     {
         duration = settings.holdSeconds;
+        Solution = key.ToString();
     }
 
     protected override ChallengeResult Evaluate(ChallengeInput input, float delta)

@@ -205,11 +205,11 @@ MonoBehaviour:
     secondStageNodes: 0
     secondStageSize: 5
     stageTransition: 0.45
-    routingSize: 3
+    routingSize: 4
     routingComplexity: 1
-    routingTimeout: 25
-    frequencyTimeout: 20
-    frequencyTolerance: 0.2
+    routingTimeout: 40
+    frequencyTimeout: 24
+    frequencyTolerance: 0.15
     frequencyStability: 1
     minimumHz: 1
     maximumHz: 5
@@ -232,11 +232,11 @@ MonoBehaviour:
     secondStageNodes: 4
     secondStageSize: 5
     stageTransition: 0.45
-    routingSize: 4
+    routingSize: 5
     routingComplexity: 2
-    routingTimeout: 35
-    frequencyTimeout: 22
-    frequencyTolerance: 0.12
+    routingTimeout: 55
+    frequencyTimeout: 28
+    frequencyTolerance: 0.1
     frequencyStability: 1.5
     minimumHz: 1
     maximumHz: 5
@@ -259,11 +259,11 @@ MonoBehaviour:
     secondStageNodes: 5
     secondStageSize: 5
     stageTransition: 0.45
-    routingSize: 4
+    routingSize: 6
     routingComplexity: 3
-    routingTimeout: 35
-    frequencyTimeout: 25
-    frequencyTolerance: 0.075
+    routingTimeout: 75
+    frequencyTimeout: 32
+    frequencyTolerance: 0.05
     frequencyStability: 2
     minimumHz: 1
     maximumHz: 5

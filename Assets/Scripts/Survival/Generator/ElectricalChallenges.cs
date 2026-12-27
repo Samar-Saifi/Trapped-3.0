@@ -22,9 +22,9 @@ public sealed class ElectricalSettings
     [Range(3, 5)] public int secondStageSize = 5;
     [Range(.1f, 1)] public float stageTransition = .45f;
 
-    [Range(3, 4)] public int routingSize = 3;
+    [Range(3, 6)] public int routingSize = 4;
     [Range(1, 3)] public int routingComplexity = 1;
-    [Min(1)] public float routingTimeout = 25;
+    [Min(1)] public float routingTimeout = 40;
     [Min(1)] public float frequencyTimeout = 20;
     [Range(.025f, .5f)] public float frequencyTolerance = .2f;
     [Min(.1f)] public float frequencyStability = 1;
@@ -56,8 +56,9 @@ public sealed class VoltageQTE : GeneratorChallenge
     public float High { get; }
     public float Charge => Mathf.Clamp01(stable / duration);
     public bool InRange => Voltage >= Low && Voltage <= High;
+    public float Preparation { get; private set; }
     private readonly float drift, duration, grace;
-    private float stable, outside;
+    private float stable, outside, elapsed;
 
     public VoltageQTE(Key key, ElectricalSettings settings, System.Random random)
         : base(key, settings.voltageTimeout)
@@ -66,8 +67,17 @@ public sealed class VoltageQTE : GeneratorChallenge
         High = 50 + settings.safeHalfWidth;
         duration = settings.stabilizationSeconds;
         grace = settings.graceSeconds;
-        drift = settings.drift * (1 + settings.variation * ((float)random.NextDouble() * 2 - 1));
-        Voltage = random.Next(28, 73);
+        Preparation = settings.routingComplexity == 1 ? 2.5f : settings.routingComplexity == 2 ? 2f : 1.5f;
+        drift = settings.drift * .8f * (1 + settings.variation * ((float)random.NextDouble() * 2 - 1));
+        Voltage = 50 + random.Next(-4, 5);
+        Solution = Voltage.ToString();
+    }
+
+    protected override bool PrepareFrame(float delta)
+    {
+        if (Preparation <= 0) return false;
+        Preparation = Mathf.Max(0, Preparation - delta);
+        return true;
     }
 
     protected override ChallengeResult Evaluate(ChallengeInput input, float delta)
@@ -77,7 +87,9 @@ public sealed class VoltageQTE : GeneratorChallenge
         {
             float step = Mathf.Min(delta, .02f);
             delta -= step;
-            Voltage = Mathf.Clamp(Voltage + (input.Held ? drift : -drift) * step, 0, 100);
+            elapsed += step;
+            float rate = drift * Mathf.Lerp(.35f, 1, Mathf.Clamp01(elapsed / 1.2f));
+            Voltage = Mathf.Clamp(Voltage + (input.Held ? rate : -rate) * step, 0, 100);
             if (Voltage <= 0 || Voltage >= 100) return ChallengeResult.Failure;
             if (InRange)
             {
@@ -116,9 +128,34 @@ public sealed class WiringQTE : GeneratorChallenge
         : base(Key.None, settings.wiringTimeout)
     {
         left = ElectricalOrder.Shuffle(settings.pairs, random);
-        right = ElectricalOrder.Shuffle(settings.pairs, random);
+        int crossings = settings.routingComplexity == 1 ? 3 : settings.routingComplexity == 2 ? 5 : 8;
+        int aligned = settings.routingComplexity == 1 ? 1 : 0;
+        for (int attempt = 0; attempt < 48; attempt++)
+        {
+            right = ElectricalOrder.Shuffle(settings.pairs, random);
+            if (ValidWiring(aligned, crossings)) break;
+        }
+        if (!ValidWiring(aligned, crossings))
+        {
+            right = (int[])left.Clone();
+            Array.Reverse(right);
+        }
+        Solution = string.Join(",", Array.ConvertAll(left, id => Array.IndexOf(right, id)));
         connected = new bool[settings.pairs];
         allowedErrors = settings.allowedErrors;
+    }
+
+    private bool ValidWiring(int maxAligned, int minCrossings)
+    {
+        int aligned = 0, crossings = 0;
+        for (int i = 0; i < Count; i++)
+        {
+            int destination = Array.IndexOf(right, left[i]);
+            if (destination == i) aligned++;
+            for (int j = 0; j < i; j++)
+                if (Array.IndexOf(right, left[j]) > destination) crossings++;
+        }
+        return aligned <= maxAligned && crossings >= minCrossings;
     }
 
     public int Terminal(bool rightSide, int row) => (rightSide ? right : left)[row];
@@ -251,6 +288,7 @@ public sealed class MemoryQTE : GeneratorChallenge
         selected = new bool[targets.Length];
         int[] order = ElectricalOrder.Shuffle(targets.Length, random);
         for (int i = 0; i < Required; i++) targets[order[i]] = true;
+        if (Stage == 1) Solution = string.Join(",", targets);
         ResetClock(settings.previewSeconds + settings.memoryTimeout);
     }
 
