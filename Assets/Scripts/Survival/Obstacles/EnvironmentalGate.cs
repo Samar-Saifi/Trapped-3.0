@@ -28,10 +28,16 @@ namespace Survival
             if (travelSeconds <= 0 || !representation) Finish();
         }
 
-        private void Update()
+        private void Update() => Advance(Time.deltaTime);
+
+#if UNITY_EDITOR
+        internal void FinishMotionForPreset() => Advance(60f);
+#endif
+
+        private void Advance(float delta)
         {
             if (!IsOpening) return;
-            elapsed += Time.deltaTime;
+            elapsed += delta;
             float t = Mathf.Clamp01(elapsed / travelSeconds);
             representation.localPosition = closedPosition + openOffset * Mathf.SmoothStep(0, 1, t);
             if (t >= 1f) Finish();

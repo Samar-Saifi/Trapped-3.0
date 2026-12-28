@@ -58,7 +58,13 @@ namespace Survival.Fuses
                     indicators[i].sharedMaterial = source.IsPowered || IsUnlocked ? online : i < source.PoweredCount ? partial : offline;
         }
 
-        private void FixedUpdate()
+        private void FixedUpdate() => Advance(Time.fixedDeltaTime);
+
+#if UNITY_EDITOR
+        internal void FinishMotionForPreset() => Advance(60f);
+#endif
+
+        private void Advance(float delta)
         {
             UpdateState();
             if (State == DoorState.Open || State == DoorState.Closed || State == DoorState.Obstructed) return;
@@ -66,7 +72,7 @@ namespace Survival.Fuses
             float duration = closing ? closingDuration : openingDuration;
             float target = closing ? 0f : 1f;
             if (Travel == target) return;
-            Travel = Mathf.MoveTowards(Travel, target, Time.fixedDeltaTime / Mathf.Max(0.01f, duration));
+            Travel = Mathf.MoveTowards(Travel, target, delta / Mathf.Max(0.01f, duration));
             PositionPanels();
             if (Travel != target) return;
 

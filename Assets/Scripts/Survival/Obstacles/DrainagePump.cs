@@ -53,10 +53,21 @@ namespace Survival
             if (CanInteract(actor)) IsDraining = true;
         }
 
-        private void Update()
+        private void Update() => Advance(Time.deltaTime);
+
+#if UNITY_EDITOR
+        internal void FinishMotionForPreset()
+        {
+            Advance(60f);
+            passage.FinishMotionForPreset();
+            if (returnPassage) returnPassage.FinishMotionForPreset();
+        }
+#endif
+
+        private void Advance(float delta)
         {
             if (!IsDraining || !passage || !water || !rotor) return;
-            Progress = Mathf.MoveTowards(Progress, 1, Time.deltaTime / duration);
+            Progress = Mathf.MoveTowards(Progress, 1, delta / duration);
             rotor.localRotation = initialRotor * Quaternion.Euler(0, 0, Progress * 1080);
             water.localPosition = initialWater - Vector3.up * (waterDrop * Progress);
             if (Progress >= 1) passage.Release();

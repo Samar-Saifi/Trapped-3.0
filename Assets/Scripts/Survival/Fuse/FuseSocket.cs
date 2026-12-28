@@ -65,7 +65,7 @@ namespace Survival.Fuses
             if (!CanInteract(interactor) || !CanTransfer) return;
             var inventory = FuseInventory.Resolve(interactor);
             if (!inventory) return;
-            if (HasFuse) inventory.Transfer(InstalledFuse, null, Exchange, PublishPower, ItemAction.Retrieved);
+            if (HasFuse) Retrieve(inventory);
             else inventory.Session?.Open(interactor, this);
         }
 
@@ -76,10 +76,22 @@ namespace Survival.Fuses
         {
             if (item is not Fuse fuse) return "This item cannot power a socket.";
             if (!fuse.IsCharged) return "This fuse requires charging.";
-            return CanUse(interactor) && inventory.Owner == interactor.PlayerController &&
-                inventory.Transfer(null, fuse, Exchange, PublishPower, ItemAction.Installed)
+            return CanUse(interactor) && inventory.Owner == interactor.PlayerController && Install(inventory, fuse)
                 ? null : "Socket unavailable.";
         }
+
+        private bool Install(FuseInventory inventory, Fuse fuse) =>
+            !HasFuse && CanTransfer && fuse != null && fuse.IsCharged &&
+            inventory.Transfer(null, fuse, Exchange, PublishPower, ItemAction.Installed);
+
+        private bool Retrieve(FuseInventory inventory) =>
+            HasFuse && CanTransfer && inventory.Transfer(InstalledFuse, null, Exchange, PublishPower, ItemAction.Retrieved);
+
+#if UNITY_EDITOR
+        // Presets have no physical aim target. Keep the same identity and transfer checks.
+        internal bool PresetTransfer(FuseInventory inventory, Fuse fuse) =>
+            Application.isPlaying && isActiveAndEnabled && (fuse == null ? Retrieve(inventory) : Install(inventory, fuse));
+#endif
 
         internal void Exchange(Fuse incoming)
         {

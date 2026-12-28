@@ -73,12 +73,18 @@ namespace Survival.Fuses
 
         private void OnPowered(GeneratorObjectiveTracker tracker) => RefreshState();
 
-        private void Update()
+        private void Update() => Advance(Time.deltaTime);
+
+#if UNITY_EDITOR
+        internal void FinishMotionForPreset() => Advance(60f);
+#endif
+
+        private void Advance(float delta)
         {
             RefreshState();
             if (!IsCharging || lastTransferFrame == Time.frameCount) return;
 
-            elapsed += Time.deltaTime;
+            elapsed += delta;
             if (Progress < 1f) return;
 
             var fuse = InstalledFuse;

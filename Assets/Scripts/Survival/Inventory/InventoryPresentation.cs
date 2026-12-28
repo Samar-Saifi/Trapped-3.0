@@ -38,11 +38,14 @@ namespace Survival
             Mathf.Round((Screen.height - Height * Scale) * .5f));
         internal Vector2 LocalPointer => (pointer - Origin) / Scale;
 
+        private int Columns => InStorage && withdrawing ? 4 : 3;
+
         private Rect Slot(int index)
         {
-            int rows = InStorage && withdrawing ? 3 : (inventory.SlotCapacity + 3) / 4;
+            int rows = InStorage && withdrawing ? 3 : 2;
             float height = 302f / rows;
-            return new Rect(22 + index % 4 * 104, 66 + index / 4 * height, 96, height - 8);
+            float width = 416f / Columns;
+            return new Rect(22 + index % Columns * width, 66 + index / Columns * height, width - 8, height - 8);
         }
 
         private static Rect ActionButton(bool use) => new Rect(use ? 506 : 650, 383, 128, 38);
@@ -147,7 +150,7 @@ namespace Survival
             }
             if (IsContextual) Write(new Rect(450, 12, 330, 34), "Target   /   " + target.TargetName, Accent, label);
             Box(new Rect(22, 53, 756, 1), Tile);
-            for (int i = 0; i < (withdrawing && InStorage ? 12 : inventory.SlotCapacity); i++)
+            for (int i = 0; i < (withdrawing && InStorage ? Fuses.FuseInventory.StorageCapacity : inventory.SlotCapacity); i++)
             {
                 var cell = Slot(i);
                 bool occupied = i < groups.Count;

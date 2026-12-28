@@ -28,8 +28,6 @@ namespace Survival.Fuses
     public sealed class FuseInventory : MonoBehaviour
     {
         [SerializeField] private FirstPersonController owner;
-        [SerializeField, Min(1)] private int capacity = 3;
-        [SerializeField, Min(1)] private int slots = 8;
         [SerializeField] private bool useDebugSeed;
         [SerializeField] private int debugSeed;
         private int? seed;
@@ -52,29 +50,16 @@ namespace Survival.Fuses
         private int lastTransferFrame = -1;
 
         public FirstPersonController Owner => owner;
-        public int Capacity => Mathf.Max(1, capacity);
+        public int Capacity => 3;
         private readonly List<SurvivalItem> stored = new();
-        private bool expanded;
-        public int SlotCapacity => expanded ? 12 : Mathf.Max(Capacity, slots);
+        public int SlotCapacity => 6;
+        public const int StorageCapacity = 12;
         public int StoredCount => stored.Count;
         public int StoredQuantity(SurvivalItem item)
         {
             int count = 0;
             foreach (var entry in stored) if (entry.Matches(item)) count++;
             return count;
-        }
-
-        internal bool Expand()
-        {
-            if (expanded || IsOpen || SlotCapacity != 8 || !BeginTransfer()) return false;
-            try
-            {
-                expanded = true;
-                Changed?.Invoke(this);
-                Session.ShowFeedback("Inventory pouch acquired   /   12 slots");
-                return true;
-            }
-            finally { transferring = false; }
         }
 
         internal void GetStored(List<SurvivalItem> groups)
@@ -90,7 +75,7 @@ namespace Survival.Fuses
             var source = withdraw ? stored : carried;
             var destination = withdraw ? carried : stored;
             if (!source.Contains(item) || destination.Contains(item) ||
-                (withdraw ? !CanCarry(item) : stored.Count >= 12) || !BeginTransfer()) return false;
+                (withdraw ? !CanCarry(item) : stored.Count >= StorageCapacity) || !BeginTransfer()) return false;
             try
             {
                 destination.Add(item);

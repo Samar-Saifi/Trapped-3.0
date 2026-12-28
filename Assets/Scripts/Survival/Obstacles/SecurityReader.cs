@@ -61,6 +61,13 @@ namespace Survival
             }, upgrade ? $"Clearance {clearance}" : "Access granted") ? null : "Card unavailable.";
         }
 
+#if UNITY_EDITOR
+        internal void FinishOpeningForPreset()
+        {
+            if (gate && gate.IsOpening) gate.FinishMotionForPreset();
+        }
+#endif
+
         private void OnUnlocked(EnvironmentalGate source)
         {
             GetComponent<BoxCollider>().enabled = false;

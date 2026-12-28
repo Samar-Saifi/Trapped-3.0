@@ -22,7 +22,13 @@ namespace Survival
         [SerializeField] private Material inactive;
         [SerializeField] private Material partial;
         [SerializeField] private Material active;
-        [SerializeField] private float entryDepth = 0.55f;
+        [SerializeField] private Bounds sectorA;
+        [SerializeField] private Bounds sectorB;
+        [SerializeField] private ServiceLift lift;
+        [SerializeField] private SecurityReader clearance;
+        [SerializeField] private SecurityReader levelOne;
+        [SerializeField] private CodeKeypad records;
+        [SerializeField] private ItemPickup card;
 
         private readonly Fuse[] installed = new Fuse[3];
         private readonly bool[] recovered = new bool[3];
@@ -31,6 +37,7 @@ namespace Survival
         private bool insideA;
         private bool insideB;
         private int repairs;
+        private bool lowerFloor;
 
         public bool VisitedA { get; private set; }
         public bool VisitedB { get; private set; }
@@ -58,6 +65,9 @@ namespace Survival
             doorB.ProgressChanged += OnPower;
             distributor.ProgressChanged += OnPower;
             laboratoryEntrance.Unlocked += OnUnlocked;
+            clearance.Completed += OnSecurity;
+            levelOne.Completed += OnSecurity;
+            records.Completed += OnRecords;
             routeA.Unlocked += OnReturn;
             routeB.Unlocked += OnReturn;
             foreach (var socket in sockets) socket.PowerChanged += OnSocket;
@@ -75,16 +85,27 @@ namespace Survival
             doorB.ProgressChanged -= OnPower;
             distributor.ProgressChanged -= OnPower;
             laboratoryEntrance.Unlocked -= OnUnlocked;
+            clearance.Completed -= OnSecurity;
+            levelOne.Completed -= OnSecurity;
+            records.Completed -= OnRecords;
             routeA.Unlocked -= OnReturn;
             routeB.Unlocked -= OnReturn;
             foreach (var socket in sockets) socket.PowerChanged -= OnSocket;
         }
 
+        private void OnSecurity(SecurityReader source) => Refresh();
+        private void OnRecords(CodeKeypad source) => Refresh();
         private void OnGenerators(GeneratorObjectiveTracker source) => Refresh();
         private void OnInventory(FuseInventory source) => Refresh();
         private void OnStation(FuseChargingStation source, ChargingState state) => Refresh();
         private void OnPower(FusePowerRequirement source) => Refresh();
-        private void OnReturn(LabReturnRelease source) => Refresh();
+        private void OnReturn(LabReturnRelease source)
+        {
+            // The release controls are only operable from their respective sectors.
+            if (source == routeA) VisitedA = true;
+            if (source == routeB) VisitedB = true;
+            Refresh();
+        }
         private void OnSocket(FuseSocket source, bool powered) => Refresh();
         private void OnUnlocked(FusePoweredDoor source)
         {
@@ -94,15 +115,12 @@ namespace Survival
 
         private void Update()
         {
-            // The rooms share a dividing wall halfway between their symmetric entrances.
             var position = inventory.Owner.CapsuleCenter;
-            var local = doorA.transform.InverseTransformPoint(position);
-            bool behind = local.z < -entryDepth;
-            bool left = local.x < doorA.transform.InverseTransformPoint(doorB.transform.position).x * 0.5f;
-            if (insideA == (behind && left) && insideB == (behind && !left) &&
-                repairs == generators.CompletedCount) return;
-            insideA = behind && left;
-            insideB = behind && !left;
+            bool inA = sectorA.Contains(position);
+            bool inB = sectorB.Contains(position);
+            if (insideA == inA && insideB == inB && repairs == generators.CompletedCount && lowerFloor == lift.AtLowerFloor) return;
+            insideA = inA;
+            insideB = inB;
             VisitedA |= insideA;
             VisitedB |= insideB;
             Refresh();
@@ -111,6 +129,7 @@ namespace Survival
         private void Refresh()
         {
             repairs = generators.CompletedCount;
+            lowerFloor = lift.AtLowerFloor;
             int discoveries = 0;
             int charges = 0;
             foreach (var pickup in pickups)
@@ -156,9 +175,9 @@ namespace Survival
                 if (pickup.Available) return ("EXPLORATION", $"Find the fuse in {lab}");
                 if (!route.IsUnlocked) return ("RETURN PASSAGE", insideA ?
                     "Release the maintenance hatch" : "Turn the return valve");
-                return ("FUSE RECOVERY", "Return to the hub and recover installed fuses");
+                return ("FUSE RECOVERY", "Open the return route and recover installed fuses");
             }
-            if (pickups[0].Available) return ("FUSE PREPARATION", "Find the fuse in the hub");
+            if (pickups[0].Available) return ("FUSE PREPARATION", "Find the fuse in the charging room");
             if (station.HasFuse) return ("FUSE PREPARATION", station.InstalledFuse.IsCharged ?
                 "Retrieve the charged fuse" : "Let the charging station finish");
             if (routeA.IsUnlocked && sockets[0].HasFuse)
@@ -171,17 +190,26 @@ namespace Survival
                 if (doorA.IsPowered) return ("MAINTENANCE ACCESS", "Enter Maintenance Sector A");
                 if (inventory.FirstCharged != null) return ("MAINTENANCE ACCESS", "Power Maintenance Sector A");
                 if (doorB.PoweredCount > 0) return ("FUSE RECOVERY", "Recover a fuse from Utility Sector B");
-                return ("FUSE PREPARATION", "Charge a fuse at the hub station");
+                return ("FUSE PREPARATION", "Charge a fuse in the charging room");
             }
             if (!routeB.IsUnlocked || pickups[2].Available)
             {
                 if (routeB.IsUnlocked) return ("EXPLORATION", "Return to Utility Sector B for the fuse");
+                if (!lift.Authorized)
+                {
+                    if (!records.IsComplete) return ("SECURITY", "Read the PIN note and open the records vault");
+                    if (card.Available) return ("SECURITY", "Collect the card in the records vault");
+                    if (!levelOne.IsComplete) return ("SECURITY", "Use the card at the level 1 reader");
+                    if (!clearance.IsComplete) return ("SECURITY", "Upgrade your card at the clearance terminal");
+                    return ("SECURITY", "Use level 2 clearance at the lift entrance");
+                }
+                if (!lift.AtLowerFloor) return ("LIFT", "Take the service lift to B2");
                 if (doorB.IsPowered) return ("RESTRICTED ACCESS", "Enter Utility Sector B");
-                if (inventory.FirstCharged != null)
+                if (inventory.FirstCharged != null && inventory.Count + doorB.PoweredCount >= 2)
                     return ("RESTRICTED ACCESS", $"Power Utility Sector B ({doorB.PoweredCount}/2)");
                 return ("FUSE PREPARATION", "Charge another fuse for Utility Sector B");
             }
-            return ("CENTRAL DISTRIBUTION", "Charge the last fuse at the hub station");
+            return ("CENTRAL DISTRIBUTION", "Charge the last fuse in the charging room");
         }
 
         private void OnGUI()

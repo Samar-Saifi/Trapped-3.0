@@ -43,14 +43,30 @@ namespace Survival
         public void Interact(Interactor interactor)
         {
             if (IsOperating || !CanInteract(interactor)) return;
+            BeginRelease();
+        }
+
+        private void BeginRelease()
+        {
             if (valve) IsOperating = true;
             else Unlock();
         }
 
-        private void Update()
+        private void Update() => Advance(Time.deltaTime);
+
+#if UNITY_EDITOR
+        internal void ReleaseForPreset()
+        {
+            if (IsUnlocked || IsOperating) return;
+            BeginRelease();
+            Advance(60f);
+        }
+#endif
+
+        private void Advance(float delta)
         {
             if (!IsOperating) return;
-            progress = Mathf.MoveTowards(progress, 1f, Time.deltaTime / turnDuration);
+            progress = Mathf.MoveTowards(progress, 1f, delta / turnDuration);
             handle.localRotation = initialRotation * Quaternion.Euler(0, 0, progress * 360f);
             if (progress >= 1f) Unlock();
         }
