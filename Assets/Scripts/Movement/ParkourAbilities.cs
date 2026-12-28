@@ -412,7 +412,7 @@ public class ParkourAbilities : MonoBehaviour
 
     bool TryStartVault()
     {
-        if (!enableVault || c.IsGrounded) return false;
+        if (!enableVault) return false;
         if (c.InputHandler.Move.y <= 0.1f) return false;
         if (c.HorizontalSpeed < vaultMinSpeed * 0.5f) return false;
         if (!ProbeObstacle(c.Forward, vaultReach, vaultMinHeight, vaultMaxHeight, out Probe p)) return false;
@@ -424,8 +424,7 @@ public class ParkourAbilities : MonoBehaviour
 
     bool TryStartLedgeGrab()
     {
-        if (!enableLedgeGrab || c.IsGrounded || ledgeCooldownTimer > 0f) return false;
-        if (c.VerticalVelocity > 1.5f) return false;   
+        if (!enableLedgeGrab || ledgeCooldownTimer > 0f) return false;
         if (ledgeRequiresForwardInput && c.InputHandler.Move.y < 0.1f) return false;
         if (ledgeRequiresJumpInput && !c.InputHandler.JumpHeld) return false;
 
