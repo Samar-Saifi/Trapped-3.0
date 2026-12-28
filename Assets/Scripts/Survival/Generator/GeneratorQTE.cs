@@ -38,6 +38,7 @@ public abstract class GeneratorChallenge
     public float TimeFraction => Remaining / duration;
     private float duration;
     private ChallengeResult result;
+    internal string Solution { get; set; }
 
     protected GeneratorChallenge(Key target, float duration)
     {
@@ -50,6 +51,7 @@ public abstract class GeneratorChallenge
     public ChallengeResult Tick(ChallengeInput input, float delta)
     {
         if (result != ChallengeResult.Running) return result;
+        if (PrepareFrame(delta)) return ChallengeResult.Running;
         Remaining = Mathf.Max(0, Remaining - delta);
         result = Remaining <= 0 || (StrictKey && (input.Multiple ||
             (input.Press != Key.None && input.Press != Target)))
@@ -58,6 +60,7 @@ public abstract class GeneratorChallenge
     }
 
     protected virtual bool StrictKey => Target != Key.None;
+    protected virtual bool PrepareFrame(float delta) => false;
     protected abstract ChallengeResult Evaluate(ChallengeInput input, float delta);
 }
 
@@ -69,16 +72,19 @@ public sealed class GeneratorQTE : MonoBehaviour
     [SerializeField] private ChallengeSettings easy = new(3, 120, 80, 3, 1.5f);
     [SerializeField] private ChallengeSettings medium = new(2, 155, 60, 4, 2);
     [SerializeField] private ChallengeSettings hard = new(1, 190, 40, 5, 3);
-    [SerializeField] private ElectricalSettings easyElectrical = new(15, 19, 2, .2f, 5, 1, 35, 3, 3.5f);
+    [SerializeField] private ElectricalSettings easyElectrical = new(15, 19, 2, .2f, 5, 1, 35, 3, 3.5f)
+    {
+        frequencyTimeout = 24, frequencyTolerance = .15f
+    };
     [SerializeField] private ElectricalSettings mediumElectrical = new(11, 21, 2.5f, .14f, 6, 0, 35, 4, 3)
     {
-        secondStageNodes = 4, routingSize = 4, routingComplexity = 2, routingTimeout = 35,
-        frequencyTimeout = 22, frequencyTolerance = .12f, frequencyStability = 1.5f
+        secondStageNodes = 4, routingSize = 5, routingComplexity = 2, routingTimeout = 55,
+        frequencyTimeout = 28, frequencyTolerance = .1f, frequencyStability = 1.5f
     };
     [SerializeField] private ElectricalSettings hardElectrical = new(8, 25, 3, .1f, 6, 0, 28, 4, 2.5f)
     {
-        secondStageNodes = 5, memoryTimeout = 18, routingSize = 4, routingComplexity = 3,
-        routingTimeout = 35, frequencyTimeout = 25, frequencyTolerance = .075f, frequencyStability = 2
+        secondStageNodes = 5, memoryTimeout = 18, routingSize = 6, routingComplexity = 3,
+        routingTimeout = 75, frequencyTimeout = 32, frequencyTolerance = .05f, frequencyStability = 2
     };
 
     private delegate GeneratorChallenge Factory(SurvivalInputHandler input, ChallengeSettings settings,
@@ -102,6 +108,8 @@ public sealed class GeneratorQTE : MonoBehaviour
     public GeneratorDifficulty Difficulty => difficulty;
     public static ChallengeBag<ChallengeType> CreateBag(int? seed = null) => new(Registered, seed: seed);
     private SurvivalInputHandler input;
+    private ChallengeType failedType;
+    private string failedSolution;
     public bool InputAvailable => input != null && input.isActiveAndEnabled;
     public GeneratorChallenge Active { get; private set; }
     public event Action<ChallengeResult> OnCompleted;
@@ -116,6 +124,13 @@ public sealed class GeneratorQTE : MonoBehaviour
         var electrical = difficulty == GeneratorDifficulty.Easy ? easyElectrical :
             difficulty == GeneratorDifficulty.Medium ? mediumElectrical : hardElectrical;
         Active = factories[type](input, settings, electrical);
+        if (failedSolution != null && failedType == type)
+        {
+            for (int i = 0; i < 24 && Active.Solution == failedSolution; i++)
+                Active = factories[type](input, settings, electrical);
+        }
+        failedType = type;
+        failedSolution = null;
         input.Begin(Active.Target);
     }
 
@@ -127,6 +142,7 @@ public sealed class GeneratorQTE : MonoBehaviour
         if (preview && Active is MemoryQTE ended && !ended.InputBlocked)
             input.Begin(Key.None);
         if (result == ChallengeResult.Running) return;
+        failedSolution = result == ChallengeResult.Failure ? Active.Solution : null;
         Cancel();
         OnCompleted?.Invoke(result);
     }

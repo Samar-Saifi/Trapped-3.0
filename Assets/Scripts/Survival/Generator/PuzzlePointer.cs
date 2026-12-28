@@ -92,7 +92,8 @@ public static class PuzzleLayout
 {
     public static float PanelY(float height) => height / 2 - 218;
     public static Rect Submit => new(102, -76, 128, 52);
-    public static Rect Slider => new(-200, -75, 400, 44);
+    public static Rect Slider => new(-150, -50, 350, 30);
+    public static Rect AmplitudeSlider => new(-150, -80, 350, 30);
 
     public static int Navigate(int index, int size, Key key)
     {
@@ -116,7 +117,7 @@ public static class PuzzleLayout
 
     public static Rect Cell(int index, int size)
     {
-        float pitch = size == 5 ? 38 : size == 4 ? 46 : 56;
+        float pitch = size == 6 ? 32 : size == 5 ? 38 : size == 4 ? 46 : 56;
         float half = size * pitch / 2;
         return new Rect(index % size * pitch - half, 12 + half - (index / size + 1) * pitch, pitch, pitch);
     }

@@ -11,7 +11,25 @@ public sealed class CircuitBoard
     public int Size { get; }
     public int Source { get; }
     public int Output { get; }
-    public bool Solved => powered[Output] && (ports[Output] & East) != 0;
+    public bool Solved
+    {
+        get
+        {
+            if (!powered[Output] || (ports[Output] & East) == 0) return false;
+            for (int i = 0; i < ports.Length; i++)
+            {
+                if (ports[i] == 0) continue;
+                if (!powered[i]) return false;
+                int column = i % Size;
+                if ((ports[i] & North) != 0 && (i < Size || (ports[i - Size] & South) == 0)) return false;
+                if ((ports[i] & South) != 0 && (i >= ports.Length - Size || (ports[i + Size] & North) == 0)) return false;
+                if ((ports[i] & West) != 0 && i != Source && (column == 0 || (ports[i - 1] & East) == 0)) return false;
+                if ((ports[i] & East) != 0 && i != Output && (column == Size - 1 || (ports[i + 1] & West) == 0)) return false;
+            }
+            return true;
+        }
+    }
+    internal string Solution => $"{Source}:{Output}:{string.Join(",", ports)}";
     public int Ports(int index) => ports[index];
     public bool Powered(int index) => powered[index];
 
@@ -67,33 +85,37 @@ public sealed class CircuitBoard
         int[] tiles = new int[size * size];
         int source = random.Next(size);
         int row = source;
-        int turns = Mathf.Min(settings.routingComplexity, size);
-        int[] columns = ElectricalOrder.Shuffle(size, random);
+        // Sweep successive columns in alternating directions. Long sweeps
+        // guarantee coverage even when the first and last rows are partial.
+        int direction = source < size / 2 ? 1 : -1;
+        int minimum = settings.routingComplexity == 1 ? 1 : size - 2;
         for (int column = 0; column < size; column++)
         {
             int index = row * size + column;
             tiles[index] |= West;
-            if (Array.IndexOf(columns, column, 0, turns) >= 0)
+            int available = direction > 0 ? size - 1 - row : row;
+            int distance = random.Next(Mathf.Min(minimum, available), available + 1);
+            for (int step = 0; step < distance; step++)
             {
-                int destination = (row + random.Next(1, size)) % size;
-                int step = destination > row ? 1 : -1;
-                while (row != destination)
-                {
-                    tiles[index] |= step > 0 ? South : North;
-                    row += step;
-                    index = row * size + column;
-                    tiles[index] |= step > 0 ? North : South;
-                }
+                tiles[index] |= direction > 0 ? South : North;
+                row += direction;
+                index = row * size + column;
+                tiles[index] |= direction > 0 ? North : South;
             }
             tiles[index] |= East;
+            direction = -direction;
         }
-        int[] distractors = { North | South, East | West, North | East, East | South, South | West, West | North };
-        for (int i = 0; i < tiles.Length; i++)
+
+        // Add reciprocal links between neighboring runs, never loose branches.
+        int junctions = settings.routingComplexity == 3 ? 4 : settings.routingComplexity == 2 ? 2 : 0;
+        foreach (int index in ElectricalOrder.Shuffle(tiles.Length, random))
         {
-            if (tiles[i] != 0) continue;
-            tiles[i] = distractors[random.Next(distractors.Length)];
-            if (settings.routingComplexity >= 3 && random.Next(3) == 0)
-                tiles[i] |= 1 << random.Next(4);
+            if (junctions == 0) break;
+            if (index % size == size - 1 || tiles[index] == 0 || tiles[index + 1] == 0 ||
+                (tiles[index] & East) != 0 || tiles[index] == 15 || tiles[index + 1] == 15) continue;
+            tiles[index] |= East;
+            tiles[index + 1] |= West;
+            junctions--;
         }
         return new CircuitBoard(size, source, row, tiles);
     }
@@ -105,7 +127,7 @@ public sealed class CircuitBoard
         for (int i = 0; i < ports.Length; i++)
             if (powered[i]) path[count++] = i;
         int[] order = ElectricalOrder.Shuffle(count, random);
-        int changed = Mathf.Min(count, complexity * 2 + 1);
+        int changed = Mathf.Min(count, complexity == 1 ? 6 : complexity == 2 ? 12 : 20);
         for (int i = 0; i < changed; i++)
         {
             int index = path[order[i]];
@@ -116,7 +138,7 @@ public sealed class CircuitBoard
         if (Solved)
         {
             // A corner turned once may still face the supply.
-            while ((ports[Source] & West) != 0) Rotate(Source);
+            for (int i = 0; i < 3 && Solved; i++) Rotate(Source);
         }
     }
 }
@@ -132,6 +154,7 @@ public sealed class RoutingQTE : GeneratorChallenge
         : base(Key.None, settings.routingTimeout)
     {
         Board = CircuitBoard.GenerateSolved(settings, random);
+        Solution = Board.Solution;
         Board.Scramble(settings.routingComplexity, random);
     }
 
@@ -163,16 +186,21 @@ public sealed class FrequencyQTE : GeneratorChallenge
     private readonly float stableSeconds;
     private int current;
     private float stable;
-    private bool dragging;
+    private int dragging;
+    private readonly int amplitudeTarget;
+    private int amplitude;
+    private readonly int amplitudeTolerance;
     public PointerFrame Pointer { get; private set; }
     public float TargetHz => (float)target / StepsPerHz;
     public float CurrentHz => (float)current / StepsPerHz;
     public float Fraction => (float)(current - minimum) / (maximum - minimum);
     public float Tolerance { get; }
-    public float Amplitude { get; }
+    public float TargetAmplitude => amplitudeTarget / 20f;
+    public float Amplitude => amplitude / 20f;
+    public float AmplitudeFraction => (amplitude - 4) / 16f;
     public float Phase { get; }
     public float Difference => (float)Mathf.Abs(current - target) / StepsPerHz;
-    public bool Aligned => Difference <= Tolerance;
+    public bool Aligned => Difference <= Tolerance && Mathf.Abs(amplitude - amplitudeTarget) <= amplitudeTolerance;
     public float Charge => Mathf.Clamp01(stable / stableSeconds);
 
     public FrequencyQTE(ElectricalSettings settings, System.Random random)
@@ -182,42 +210,49 @@ public sealed class FrequencyQTE : GeneratorChallenge
         maximum = settings.maximumHz * StepsPerHz;
         Tolerance = settings.frequencyTolerance;
         stableSeconds = settings.frequencyStability;
-        Amplitude = settings.amplitude;
+        amplitudeTolerance = 3 - settings.routingComplexity;
+        amplitudeTarget = random.Next(8, 21);
+        amplitude = amplitudeTarget > 12 ? 5 : 19;
         Phase = settings.phase * Mathf.Deg2Rad;
         target = random.Next(minimum, maximum + 1);
         current = random.Next(minimum, maximum + 1);
-        if (Aligned) current = target - minimum < maximum - target ? maximum : minimum;
+        if (Difference <= Tolerance) current = target - minimum < maximum - target ? maximum : minimum;
+        Solution = $"{target}:{amplitudeTarget}";
     }
 
-    public float Signal(float frequency, float phaseTime) =>
-        Amplitude * Mathf.Sin(2 * Mathf.PI * frequency * phaseTime + Phase);
+    public float Signal(float frequency, float phaseTime, bool targetWave) =>
+        (targetWave ? TargetAmplitude : Amplitude) * Mathf.Sin(2 * Mathf.PI * frequency * phaseTime + Phase);
 
     protected override ChallengeResult Evaluate(ChallengeInput input, float delta)
     {
         Pointer = input.Pointer;
         int previous = current;
+        int previousAmplitude = amplitude;
         if (Pointer.Active)
         {
             Rect slider = PuzzleLayout.Slider;
             if (Pointer.Pressed)
-                dragging = Pointer.Position.x >= slider.xMin && Pointer.Position.x <= slider.xMax &&
-                    Pointer.Position.y >= slider.yMin && Pointer.Position.y <= slider.yMax;
-            if (dragging && (Pointer.Held || Pointer.Released))
+                dragging = slider.Contains(Pointer.Position) ? 1 :
+                    PuzzleLayout.AmplitudeSlider.Contains(Pointer.Position) ? 2 : 0;
+            if (dragging != 0 && (Pointer.Held || Pointer.Released))
             {
                 float value = Mathf.InverseLerp(slider.xMin, slider.xMax, Pointer.Position.x);
-                current = Mathf.RoundToInt(Mathf.Lerp(minimum, maximum, value));
+                if (dragging == 1) current = Mathf.RoundToInt(Mathf.Lerp(minimum, maximum, value));
+                else amplitude = Mathf.RoundToInt(Mathf.Lerp(4, 20, value));
             }
-            if (!Pointer.Held || Pointer.Released) dragging = false;
+            if (!Pointer.Held || Pointer.Released) dragging = 0;
         }
         else
         {
-            dragging = false;
+            dragging = 0;
+            if (input.Press == Key.UpArrow) amplitude = Mathf.Min(20, amplitude + 1);
+            if (input.Press == Key.DownArrow) amplitude = Mathf.Max(4, amplitude - 1);
             if (input.Press == Key.LeftArrow) current = Mathf.Max(minimum, current - 1);
             if (input.Press == Key.RightArrow) current = Mathf.Min(maximum, current + 1);
         }
 
-        if (!Aligned) stable = 0;
-        else if (previous == current) stable += delta;
+        if (!Aligned || previous != current || previousAmplitude != amplitude) stable = 0;
+        else stable += delta;
         return stable >= stableSeconds ? ChallengeResult.Success : ChallengeResult.Running;
     }
 }

@@ -97,6 +97,8 @@ public sealed class SurvivalInputHandler : MonoBehaviour
         {
             bool lower = Pressed(decrease), raise = Pressed(increase);
             if (lower != raise) press = lower ? decrease : increase;
+            if (Pressed(Key.UpArrow)) press = Key.UpArrow;
+            if (Pressed(Key.DownArrow)) press = Key.DownArrow;
             if (lower && raise) repeat = Key.None;
         }
         else foreach (Key binding in navigation)
@@ -122,7 +124,7 @@ public sealed class SurvivalInputHandler : MonoBehaviour
             nextRepeat = Time.unscaledTime + (challenge is FrequencyQTE ? .06f : .14f);
         }
         else if (repeat != Key.None && !Held(repeat)) repeat = Key.None;
-        if (challenge is FrequencyQTE && press != Key.None)
+        if (challenge is FrequencyQTE && (press == decrease || press == increase))
             press = press == decrease ? Key.LeftArrow : Key.RightArrow;
         if (challenge is RoutingQTE && press == rotate) press = Key.K;
         return new ChallengeInput(press);
