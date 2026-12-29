@@ -31,9 +31,20 @@ public class Interactor : MonoBehaviour
     public IInteractable CurrentTarget { get; private set; }
     public RaycastHit CurrentHit { get; private set; }
     public FirstPersonController PlayerController => playerController;
+    public bool RendersPrompt => showPrompt;
 
     public event Action<IInteractable> TargetChanged;
     public event Action<IInteractable> Interacted;
+
+    /// <summary>Lets a scene HUD own prompt rendering while this component keeps focus and interaction input.</summary>
+    public void SetPromptRenderingEnabled(bool enabled) => showPrompt = enabled;
+
+    /// <summary>Configures the focus ray for a camera while preserving this component as the interaction owner.</summary>
+    public void ConfigureDetection(Transform origin, float distance)
+    {
+        if (origin != null) rayOrigin = origin;
+        interactDistance = Mathf.Max(.5f, distance);
+    }
 
     private bool hasHit;
     private GUIStyle promptStyle;
