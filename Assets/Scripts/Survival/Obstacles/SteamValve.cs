@@ -46,7 +46,17 @@ namespace Survival
             if (CanInteract(interactor)) IsShuttingDown = true;
         }
 
-        private void Update()
+        private void Update() => Advance(Time.deltaTime);
+
+#if UNITY_EDITOR
+        internal void FinishMotionForPreset()
+        {
+            Advance(60f);
+            passage.FinishMotionForPreset();
+        }
+#endif
+
+        private void Advance(float delta)
         {
             if (!passage || IsComplete) return;
             if (vapor != null)
@@ -61,7 +71,7 @@ namespace Survival
                 }
             }
             if (!IsShuttingDown) return;
-            Progress = Mathf.MoveTowards(Progress, 1, Time.deltaTime / Mathf.Max(.1f, shutdownSeconds));
+            Progress = Mathf.MoveTowards(Progress, 1, delta / Mathf.Max(.1f, shutdownSeconds));
             if (wheel) wheel.localRotation = wheelRotation * Quaternion.Euler(0, 0, 360 * Progress);
             if (steam) steam.localScale = steamScale * (1 - Progress);
             if (Progress >= 1) passage.Release();

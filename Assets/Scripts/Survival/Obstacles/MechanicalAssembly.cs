@@ -112,10 +112,20 @@ namespace Survival
             return "This part does not fit.";
         }
 
-        private void Update()
+        private void Update() => Advance(Time.deltaTime);
+
+#if UNITY_EDITOR
+        internal void FinishMotionForPreset()
+        {
+            Advance(60f);
+            gate.FinishMotionForPreset();
+        }
+#endif
+
+        private void Advance(float delta)
         {
             if (!operating || !gate || !actuator || IsComplete) return;
-            Progress = Mathf.MoveTowards(Progress, 1, Time.deltaTime / duration);
+            Progress = Mathf.MoveTowards(Progress, 1, delta / duration);
             actuator.localPosition = start + actuatorTravel * Mathf.SmoothStep(0, 1, Progress);
             if (Progress >= 1) gate.Release();
         }

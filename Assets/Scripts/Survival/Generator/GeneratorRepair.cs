@@ -46,6 +46,18 @@ public sealed class GeneratorRepair
         return true;
     }
 
+#if UNITY_EDITOR
+    internal void CompleteImmediately()
+    {
+        Cancel();
+        while (!IsComplete)
+        {
+            Advance(duration);
+            Resolve(ChallengeResult.Success);
+        }
+    }
+#endif
+
     public void Cancel()
     {
         AwaitingResult = false;

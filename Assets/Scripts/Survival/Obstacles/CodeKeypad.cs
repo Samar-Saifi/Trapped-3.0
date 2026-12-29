@@ -139,13 +139,28 @@ namespace Survival
         public bool Submit()
         {
             if (!IsEntering || Entry.Length != 4 || !CanInteract(user)) return false;
-            incorrect = Entry != clue.Code;
+            incorrect = !Accept(Entry);
             if (incorrect) return false;
             closeAt = Time.unscaledTime + confirmationSeconds;
+            return true;
+        }
+
+        private bool Accept(string code)
+        {
+            if (code != clue.Code) return false;
             gate.Release();
             return true;
         }
 
+#if UNITY_EDITOR
+        internal bool SubmitForPreset(Interactor actor, CodeClue document)
+        {
+            if (!Application.isPlaying || !CanInteract(actor) || document != clue || !document.IsInspected ||
+                !Accept(document.Code)) return false;
+            gate.FinishMotionForPreset();
+            return IsComplete;
+        }
+#endif
         private void OnUnlocked(EnvironmentalGate source)
         {
             if (closeAt <= 0) Cancel();

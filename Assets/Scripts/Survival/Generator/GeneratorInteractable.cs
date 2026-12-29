@@ -13,7 +13,24 @@ public class GeneratorInteractable : MonoBehaviour, IInteractable
     [SerializeField, Range(3, 4)] private int maxChecks = 3;
     [SerializeField, Min(0)] private float failureNoiseRadius = 8f;
     [SerializeField, Min(0)] private float activationNoiseRadius = 14f;
-    [SerializeField] private bool isFixed;
+    private bool isFixed;
+
+#if UNITY_EDITOR
+    [SerializeField] private bool startRepaired;
+    private void Start()
+    {
+        if (startRepaired) CompleteImmediately();
+    }
+
+    [ContextMenu("Complete repair immediately (Play Mode)")]
+    public void CompleteImmediately()
+    {
+        if (!Application.isPlaying || !isActiveAndEnabled || isFixed) return;
+        Prepare();
+        repair.CompleteImmediately();
+        CompleteRepair();
+    }
+#endif
 
     private Interactor currentInteractor;
     private GeneratorQTE qte;
@@ -137,15 +154,21 @@ public class GeneratorInteractable : MonoBehaviour, IInteractable
 
         if (repair.IsComplete)
         {
-            isFixed = true;
-            EndRepair("GENERATOR REPAIRED");
-            SurvivalNoise.Emit(gameObject, NoiseCategory.GeneratorActivation, activationNoiseRadius);
-            RepairCompleted?.Invoke(this);
+            CompleteRepair();
         }
         else
         {
             ui.Feedback("CHECKPOINT SECURED", true);
         }
+    }
+
+    private void CompleteRepair()
+    {
+        if (isFixed || !repair.IsComplete) return;
+        isFixed = true;
+        EndRepair("GENERATOR REPAIRED");
+        SurvivalNoise.Emit(gameObject, NoiseCategory.GeneratorActivation, activationNoiseRadius);
+        RepairCompleted?.Invoke(this);
     }
 
     private void CancelRepair()

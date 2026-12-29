@@ -135,6 +135,18 @@ namespace Survival
             Completed?.Invoke(this);
         }
 
+#if UNITY_EDITOR
+        internal bool SolveForPreset()
+        {
+            if (!Application.isPlaying || !valid || IsComplete) return false;
+            for (int i = 0; i < solution.Length; i++)
+                for (int turn = 0; turn < 4 && settings[i] != solution[i]; turn++) Rotate(i, 1);
+            if (!Submit()) return false;
+            gate.FinishMotionForPreset();
+            return IsComplete;
+        }
+#endif
+
         private Rect Dial(int index) => new Rect(400 - settings.Length * 66 + index * 132, 144, 124, 140);
         private static Rect Confirm => new Rect(402, 312, 135, 38);
         private static Rect Close => new Rect(546, 312, 108, 38);

@@ -321,8 +321,8 @@ namespace Survival
                 }
                 if (keyboard.leftArrowKey.wasPressedThisFrame) Select(selected - 1);
                 if (keyboard.rightArrowKey.wasPressedThisFrame) Select(selected + 1);
-                if (keyboard.upArrowKey.wasPressedThisFrame) Select(selected - 4);
-                if (keyboard.downArrowKey.wasPressedThisFrame) Select(selected + 4);
+                if (keyboard.upArrowKey.wasPressedThisFrame) Select(selected - Columns);
+                if (keyboard.downArrowKey.wasPressedThisFrame) Select(selected + Columns);
                 if (Selected != null && (keyboard.enterKey.wasPressedThisFrame || keyboard.numpadEnterKey.wasPressedThisFrame))
                 {
                     if (combining != null) CombineAction();

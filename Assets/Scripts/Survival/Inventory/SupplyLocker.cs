@@ -6,10 +6,7 @@ namespace Survival
     [DisallowMultipleComponent, RequireComponent(typeof(BoxCollider))]
     public sealed class SupplyLocker : MonoBehaviour, IInteractable
     {
-        [SerializeField] private bool pouch;
-        public string InteractionPrompt => pouch ? "Take inventory pouch  /  +4 slots" : "Open shared storage";
-
-        public void ConfigurePouch() => pouch = true;
+        public string InteractionPrompt => "Open shared storage";
 
         public bool CanInteract(Interactor actor) => isActiveAndEnabled && actor && !InventorySession.IsOpenFor(actor);
 
@@ -18,11 +15,7 @@ namespace Survival
             if (!CanInteract(actor)) return;
             var inventory = FuseInventory.Resolve(actor);
             if (!inventory || !inventory.Session) return;
-            if (pouch)
-            {
-                if (inventory.Expand()) gameObject.SetActive(false);
-            }
-            else inventory.Session.OpenStorage(actor, this);
+            inventory.Session.OpenStorage(actor, this);
         }
     }
 }

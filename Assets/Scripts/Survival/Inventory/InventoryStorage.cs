@@ -56,8 +56,8 @@ namespace Survival
             MovePointer();
             if (keys?.leftArrowKey.wasPressedThisFrame == true) Select(selected - 1);
             if (keys?.rightArrowKey.wasPressedThisFrame == true) Select(selected + 1);
-            if (keys?.upArrowKey.wasPressedThisFrame == true) Select(selected - 4);
-            if (keys?.downArrowKey.wasPressedThisFrame == true) Select(selected + 4);
+            if (keys?.upArrowKey.wasPressedThisFrame == true) Select(selected - Columns);
+            if (keys?.downArrowKey.wasPressedThisFrame == true) Select(selected + Columns);
             if (keys?.sKey.wasPressedThisFrame == true || Clicked && StorageTab.Contains(LocalPointer)) SwitchStorage();
             else if (keys?.enterKey.wasPressedThisFrame == true || Clicked && ActionButton(true).Contains(LocalPointer))
                 TransferStorage();
@@ -73,7 +73,7 @@ namespace Survival
         {
             Write(new Rect(20, 9, 220, 40), withdrawing ? "Stored items" : "Carried items", Color.white, title);
             Button(StorageTab, "S", withdrawing ? "Carried" : "Stored");
-            Write(new Rect(450, 12, 330, 34), $"Carried  {inventory.TotalCount}/{inventory.SlotCapacity}    /    Stored  {inventory.StoredCount}/12", Accent, label);
+            Write(new Rect(450, 12, 330, 34), $"Carried  {inventory.TotalCount}/{inventory.SlotCapacity}    /    Stored  {inventory.StoredCount}/{Fuses.FuseInventory.StorageCapacity}", Accent, label);
             if (Selected != null)
             {
                 Write(new Rect(450, 268, 328, 30), $"Carried  {inventory.Quantity(Selected)}    /    Stored  {inventory.StoredQuantity(Selected)}", Muted, label);

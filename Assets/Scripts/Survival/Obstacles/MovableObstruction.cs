@@ -36,10 +36,16 @@ namespace Survival
             if (CanInteract(interactor)) IsMoving = true;
         }
 
-        private void FixedUpdate()
+        private void FixedUpdate() => Advance(Time.fixedDeltaTime);
+
+#if UNITY_EDITOR
+        internal void FinishMotionForPreset() => Advance(60f);
+#endif
+
+        private void Advance(float seconds)
         {
             if (!IsMoving) return;
-            float next = Mathf.MoveTowards(Progress, 1f, Time.fixedDeltaTime / duration);
+            float next = Mathf.MoveTowards(Progress, 1f, seconds / duration);
             var position = Vector3.Lerp(start, destination, Mathf.SmoothStep(0, 1, next));
             var delta = position - transform.localPosition;
             if (transform.parent) delta = transform.parent.TransformVector(delta);
