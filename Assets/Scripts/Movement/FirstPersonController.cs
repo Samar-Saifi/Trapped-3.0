@@ -81,6 +81,9 @@ public class FirstPersonController : MonoBehaviour
     [SerializeField] bool enableHeadBonk = true;
     [SerializeField, ShowIfRange(0f, 1f, nameof(enableHeadBonk))] float headBonkBounce = 0.1f;
 
+    [Header("Moving Platforms")]
+    [SerializeField] bool inheritPlatformVelocityOnJump = true;
+
     [Header("Debug")]
     [SerializeField] bool drawGizmos = true;
 
@@ -138,6 +141,12 @@ public class FirstPersonController : MonoBehaviour
     bool isCrouchTarget, crouchIntent, sprintIntent, wasGrounded, jumpPressedThisStep;
     bool jumpLatch, crouchLatch, sprintLatch, flipLatch, leftLatch, rightLatch;
     float jumpBufferTimer, coyoteTimer, ignoreGroundTimer, nextFlipTime, peakFallSpeed, groundGap;
+
+    Transform groundTransform;
+    Rigidbody groundRb;
+    Vector3 lastGroundLocalPoint;
+    Vector3 lastGroundWorldPoint;
+    Vector3 platformVelocity;
 
     bool JumpRequested => jumpPressedThisStep || jumpBufferTimer > 0f;
     bool CanGroundJump => IsGrounded || (enableCoyoteTime && coyoteTimer > 0f);
@@ -356,6 +365,9 @@ public class FirstPersonController : MonoBehaviour
                 OnSteepSlope = !walkable;
                 GroundNormal = normal;
                 groundGap = Mathf.Max(0f, hit.distance + r - col.height * 0.5f);
+
+                if (walkable)
+                    UpdatePlatformTracking(hit.transform, dt);
             }
         }
 
@@ -367,9 +379,64 @@ public class FirstPersonController : MonoBehaviour
         }
         else
         {
+            if (wasGrounded)
+                TransferPlatformMomentum(includeUpward: false);
+
+            ClearPlatformTracking();
             coyoteTimer -= dt;
             peakFallSpeed = Mathf.Max(peakFallSpeed, -verticalVelocity);
         }
+    }
+
+    void UpdatePlatformTracking(Transform hitTransform, float dt)
+    {
+        if (hitTransform == null)
+        {
+            ClearPlatformTracking();
+            return;
+        }
+
+        if (hitTransform == groundTransform && dt > 0f)
+        {
+            if (groundRb != null && !groundRb.isKinematic)
+            {
+                platformVelocity = groundRb.GetPointVelocity(FeetPosition);
+            }
+            else
+            {
+                Vector3 currentWorldPoint = groundTransform.TransformPoint(lastGroundLocalPoint);
+                platformVelocity = (currentWorldPoint - lastGroundWorldPoint) / dt;
+            }
+        }
+        else
+        {
+            groundTransform = hitTransform;
+            groundRb = hitTransform.GetComponentInParent<Rigidbody>();
+            platformVelocity = Vector3.zero;
+        }
+
+        lastGroundLocalPoint = groundTransform.InverseTransformPoint(FeetPosition);
+        lastGroundWorldPoint = FeetPosition;
+    }
+
+    void TransferPlatformMomentum(bool includeUpward)
+    {
+        if (!inheritPlatformVelocityOnJump || platformVelocity.sqrMagnitude < 0.0001f)
+            return;
+
+        horizontalVelocity += Vector3.ProjectOnPlane(platformVelocity, Up);
+        if (includeUpward)
+        {
+            float upVel = Vector3.Dot(platformVelocity, Up);
+            if (upVel > 0f) verticalVelocity += upVel;
+        }
+    }
+
+    void ClearPlatformTracking()
+    {
+        groundTransform = null;
+        groundRb = null;
+        platformVelocity = Vector3.zero;
     }
 
     void UpdateCrouch(float dt)
@@ -455,6 +522,8 @@ public class FirstPersonController : MonoBehaviour
     void DoJump(float height)
     {
         verticalVelocity = JumpVelocityFor(height);
+        TransferPlatformMomentum(includeUpward: true);
+        ClearPlatformTracking();
         IsGrounded = false;
         ignoreGroundTimer = 0.1f;
         coyoteTimer = 0f;
@@ -517,6 +586,7 @@ public class FirstPersonController : MonoBehaviour
             if (along.sqrMagnitude > 1e-4f) along = along.normalized * horizontalVelocity.magnitude;
             v = along - GroundNormal * groundStickVelocity;
             if (enableGroundSnap && groundGap > 0.01f) v -= Up * Mathf.Min(groundGap / dt, 10f);
+            v += platformVelocity;
         }
         else v = horizontalVelocity + Up * verticalVelocity;
 
@@ -581,6 +651,7 @@ public class FirstPersonController : MonoBehaviour
         horizontalVelocity = Vector3.ProjectOnPlane(worldVel, Up);
         verticalVelocity = Vector3.Dot(worldVel, Up);
         IsGrounded = false;
+        ClearPlatformTracking();
         GroundNormal = Up;
         coyoteTimer = 0f;
         peakFallSpeed = 0f;
@@ -604,6 +675,7 @@ public class FirstPersonController : MonoBehaviour
 
     public void BeginScriptedMove()
     {
+        ClearPlatformTracking();
         ScriptedMoveActive = true;
         horizontalVelocity = Vector3.zero;
         verticalVelocity = 0f;

@@ -20,5 +20,8 @@ EditorBuildSettings:
   - enabled: 1
     path: Assets/Scenes/Viewfinder/Maze_Test2.unity
     guid: 6565d37635000a1bfa82e8054b133335
+  - enabled: 1
+    path: Assets/Scenes/OnlyUp.unity
+    guid: ae80b619f0888f0a39a692dc923d0692
   m_configObjects:
     com.unity.input.settings.actions: {fileID: -944628639613478452, guid: 052faaac586de48259a63d0c4782560b, type: 3}

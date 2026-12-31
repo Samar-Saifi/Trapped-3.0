@@ -1,5 +1,6 @@
 {
   "dependencies": {
+    "com.coplaydev.unity-mcp": "https://github.com/CoplayDev/unity-mcp.git?path=/MCPForUnity#main",
     "com.doneref.unity-zed-ide": "https://github.com/Doneref-Studios/Unity-Zed-IDE.git",
     "com.unity.ai.navigation": "2.0.17",
     "com.unity.collab-proxy": "2.15.0",
