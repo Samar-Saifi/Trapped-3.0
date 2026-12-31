@@ -1,0 +1,11 @@
+{
+  "name": "P4PhysicalInputPlayModeTests",
+  "references": [
+    "Unity.InputSystem",
+    "Unity.InputSystem.TestFramework"
+  ],
+  "optionalUnityReferences": [
+    "TestAssemblies"
+  ],
+  "autoReferenced": false
+}
