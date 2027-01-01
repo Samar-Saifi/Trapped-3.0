@@ -20,6 +20,8 @@ public class FloorTrail : MonoBehaviour
     [SerializeField] private int maxPoints = 0;
     [SerializeField] private bool onlyWhileGrounded = true;
     [SerializeField] private bool startActive = true;
+    
+    public bool IsVisible { get; private set; } = true;
 
     [Header("Optional Input")]
     [SerializeField] private bool enableToggleKey = false;
@@ -34,6 +36,7 @@ public class FloorTrail : MonoBehaviour
     private readonly List<Vector3> points = new List<Vector3>();
     private InputAction toggleAction;
     private InputAction clearAction;
+    
 
     private void Awake()
     {
@@ -114,6 +117,12 @@ public class FloorTrail : MonoBehaviour
         if (playerController == null)
             playerController = FindFirstObjectByType<FirstPersonController>();
     }
+    
+    public void SetVisibility(bool visible)
+    {
+        IsVisible = visible;
+        line.enabled = visible;
+    }
 
     private void TryAddPoint(bool force)
     {
@@ -145,6 +154,7 @@ public class FloorTrail : MonoBehaviour
         return playerController.FeetPosition + up * floorOffset;
     }
 
+
     private void SetupLineRenderer()
     {
         GameObject trailObj = new GameObject("FloorTrailLine");
@@ -164,7 +174,6 @@ public class FloorTrail : MonoBehaviour
         line.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
         line.receiveShadows = false;
         line.positionCount = 0;
-
         if (trailMaterial != null)
         {
             line.material = trailMaterial;

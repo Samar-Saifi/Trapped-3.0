@@ -174,8 +174,8 @@ MonoBehaviour:
   wallRunTiltAngle: 12
   tiltSmoothing: 10
   enableFOVChange: 1
-  fovAmount: 10
-  fovSmoothing: 8
+  fovAmount: 20
+  fovSmoothing: 13
   enableLandingDip: 1
   minImpactSpeed: 4
   dipPerSpeed: 0.012
@@ -527,4 +527,9 @@ MonoBehaviour:
     serializedVersion: 2
     m_Bits: 4294967295
   triggerInteraction: 2
+  showPrompt: 1
+  promptPrefix: '[E] '
+  promptFontSize: 20
+  promptVerticalOffset: 40
+  promptColor: {r: 1, g: 1, b: 1, a: 1}
   drawGizmos: 1

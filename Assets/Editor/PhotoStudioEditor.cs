@@ -1,4 +1,5 @@
 using System.IO;
+using System.Runtime.InteropServices;
 using UnityEditor;
 using UnityEngine;
 using UnityEngine.Rendering;
@@ -48,6 +49,7 @@ public class PhotoStudioEditor : Editor
         var importer = (TextureImporter)AssetImporter.GetAtPath(imagePath);
         importer.npotScale = TextureImporterNPOTScale.None;
         importer.wrapMode = TextureWrapMode.Clamp;
+        importer.textureType = TextureImporterType.Sprite;
         importer.mipmapEnabled = false;
         importer.SaveAndReimport();
 
@@ -67,7 +69,7 @@ public class PhotoStudioEditor : Editor
             data = CreateInstance<PhotoData>();
             AssetDatabase.CreateAsset(data, dataPath);
         }
-        data.image = AssetDatabase.LoadAssetAtPath<Texture2D>(imagePath);
+        data.image = AssetDatabase.LoadAssetAtPath<Sprite>(imagePath);
         data.content = prefab;
         data.verticalFov = studio.verticalFov;
         data.aspect = studio.aspect;
@@ -79,34 +81,60 @@ public class PhotoStudioEditor : Editor
     }
 
     private static byte[] Render(PhotoStudio studio)
+{
+    int height = studio.imageHeight;
+    int width = Mathf.RoundToInt(height * studio.aspect);
+
+    var cameraObject = new GameObject("BakeCamera") { hideFlags = HideFlags.HideAndDontSave };
+    var camera = cameraObject.AddComponent<Camera>();
+    camera.enabled = false;
+    camera.transform.SetPositionAndRotation(studio.transform.position, studio.transform.rotation);
+    camera.fieldOfView = studio.verticalFov;
+    camera.aspect = studio.aspect;
+    camera.nearClipPlane = studio.near;
+    camera.farClipPlane = studio.far;
+    camera.clearFlags = CameraClearFlags.SolidColor; // replaces the skybox
+
+    var texture = new RenderTexture(width, height, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB);
+    var image = new Texture2D(width, height, TextureFormat.RGBA32, false);
+
+    Color[] onBlack = Capture(camera, texture, image, Color.black);
+    Color[] onWhite = Capture(camera, texture, image, Color.white);
+
+    var pixels = new Color[onBlack.Length];
+    for (int i = 0; i < pixels.Length; i++)
     {
-        int height = studio.imageHeight;
-        int width = Mathf.RoundToInt(height * studio.aspect);
+        Color black = onBlack[i].linear;
+        Color white = onWhite[i].linear;
 
-        var cameraObject = new GameObject("BakeCamera") { hideFlags = HideFlags.HideAndDontSave };
-        var camera = cameraObject.AddComponent<Camera>();
-        camera.enabled = false;
-        camera.transform.SetPositionAndRotation(studio.transform.position, studio.transform.rotation);
-        camera.fieldOfView = studio.verticalFov;
-        camera.aspect = studio.aspect;
-        camera.nearClipPlane = studio.near;
-        camera.farClipPlane = studio.far;
+        // The more the background shows through, the lower the alpha.
+        float alpha = Mathf.Clamp01(1f - (white.g - black.g));
+        Color color = alpha > 0f ? (black / alpha).gamma : Color.black;
+        color.a = alpha;
+        pixels[i] = color;
+    }
 
-        var texture = new RenderTexture(width, height, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB);
+    image.SetPixels(pixels);
+    image.Apply();
+    byte[] png = image.EncodeToPNG();
+
+    DestroyImmediate(image);
+    DestroyImmediate(texture);
+    DestroyImmediate(cameraObject);
+    return png;
+    }
+
+    private static Color[] Capture(Camera camera, RenderTexture texture, Texture2D image, Color background)
+    {
+        camera.backgroundColor = background;
         var request = new RenderPipeline.StandardRequest { destination = texture };
         RenderPipeline.SubmitRenderRequest(camera, request);
 
         RenderTexture previous = RenderTexture.active;
         RenderTexture.active = texture;
-        var image = new Texture2D(width, height, TextureFormat.RGB24, false);
-        image.ReadPixels(new Rect(0, 0, width, height), 0, 0);
+        image.ReadPixels(new Rect(0, 0, texture.width, texture.height), 0, 0);
         image.Apply();
         RenderTexture.active = previous;
-
-        byte[] png = image.EncodeToPNG();
-        DestroyImmediate(image);
-        DestroyImmediate(texture);
-        DestroyImmediate(cameraObject);
-        return png;
+        return image.GetPixels();
     }
 }

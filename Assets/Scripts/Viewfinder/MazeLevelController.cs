@@ -1,6 +1,9 @@
 using System;
+using TMPro;
+using Unity.VisualScripting;
 using UnityEngine;
 using UnityEngine.InputSystem;
+using UnityEngine.UI;
 
 public class MazeLevelController : MonoBehaviour
 {
@@ -11,11 +14,25 @@ public class MazeLevelController : MonoBehaviour
     private InputAction showMap;
     private Camera sourceCamera;
     
+    [SerializeField] private FloorTrail trail;
+
+    [SerializeField] private GameObject photoIndicators;
+    
+    [SerializeField] private float overviewFOV = 15;
+    [SerializeField] private float yLoc = 450f;
     [SerializeField] private float overviewCooldownTime = 60f;
+    
+    //UI Related Field (To be kept here temporarily) 
+    //YE BAAD ME YAHA SE HATAKE PROPER UI M DAALNI PDEGIII
+    public Image cooldownSlider;
+    public TextMeshProUGUI timerText;
+    private float timeElapsed;
+    
     private float overviewTimer;
     private bool timerRunning;
     
     private bool overviewCameraActive;
+    private bool firstTimeOpeningMap = true;
     
     void Awake()
     {
@@ -28,6 +45,11 @@ public class MazeLevelController : MonoBehaviour
         if (_parkourAbilities == null) {Debug.LogError("ParkourAbilities not found");}
         
         showMap = new InputAction("Show Map", InputActionType.Button, mapBinding);
+        if(trail == null) trail = GetComponent<FloorTrail>();
+
+        trail.SetDrawing(true);
+        trail.SetVisibility(false);
+        photoIndicators.SetActive(false);
         
         SetupAbilities();
     }
@@ -35,19 +57,41 @@ public class MazeLevelController : MonoBehaviour
     private void OnEnable() { showMap.Enable();}
     private void OnDisable() { showMap.Disable();}
     private void OnDestroy() {showMap.Dispose();}
+    
     public void SetupAbilities()
     {
         _parkourAbilities.enableDoubleJump = false;
         _parkourAbilities.enableWallRun = false;
         _parkourAbilities.enableSlide = true;
         _parkourAbilities.enableVault = true;
-        _parkourAbilities.SetAutoLedgePullUp(true);
+        _parkourAbilities.SetAutoLedgePullUp(false);
+        _parkourAbilities.enableLedgeGrab = false;
+
+        playerController.SetSprintSpeed(10);
     }
 
     private void Update()
     {
-        if(timerRunning) overviewTimer -= Time.deltaTime;
-        if(overviewTimer <= 0) timerRunning = false;
+        //Ye bhi yaha se hatake kahi aur lagana pdega
+        timeElapsed += Time.deltaTime;
+        TimeSpan time = TimeSpan.FromSeconds(timeElapsed);
+        timerText.text = $"{(int)time.TotalMinutes:00}:{time.Seconds:00}";
+        //IDK kaha, but kahi to daalna hi pdega
+        
+        if (timerRunning)
+        {
+            overviewTimer -= Time.deltaTime;
+            overviewTimer = Mathf.Max(overviewTimer, 0f);
+    
+            cooldownSlider.fillAmount =
+                1f - (overviewTimer / overviewCooldownTime);
+    
+            if (overviewTimer <= 0f)
+            {
+                timerRunning = false;
+                cooldownSlider.fillAmount = 1f;
+            }
+        }
     }
 
     void LateUpdate()
@@ -73,15 +117,18 @@ public class MazeLevelController : MonoBehaviour
         float targetFOV = sourceCamera.fieldOfView;
         
         LeanTween.move(overviewCamera.gameObject, targetPos, 0.8f).setEase(LeanTweenType.easeInOutCubic);
-        Camera over = overviewCamera.GetComponent<Camera>();
+        Camera over = overviewCamera.GetComponent<Camera>(); 
         LeanTween.value(overviewCamera.gameObject, 0f, 1f, 0.8f).setEase(LeanTweenType.easeInExpo)
             .setOnUpdate((float t) =>
             {
                 overviewCamera.rotation = Quaternion.Slerp(startRot, targetRot, t);
-                over.fieldOfView = Mathf.Lerp(15, targetFOV, t);
+                over.fieldOfView = Mathf.Lerp(overviewFOV, targetFOV, t);
                 
             }).setOnComplete(() =>
             {
+                trail.SetVisibility(false);
+                photoIndicators.SetActive(false);
+
                 overviewTimer = overviewCooldownTime;
                 timerRunning = true;
                 overviewCamera.gameObject.SetActive(false);
@@ -105,7 +152,7 @@ public class MazeLevelController : MonoBehaviour
 
         LeanTween.cancel(overviewCamera.gameObject);
 
-        Vector3 targetPos = new Vector3(0f, 450f, 0f);
+        Vector3 targetPos = new Vector3(0f, yLoc, 0f);
         Quaternion startRot = overviewCamera.rotation;
         Quaternion targetRot = Quaternion.Euler(90f, 0f, 0f);
 
@@ -114,12 +161,25 @@ public class MazeLevelController : MonoBehaviour
 
         Camera over = overviewCamera.GetComponent<Camera>(); 
         float startFOV = over.fieldOfView;
+        photoIndicators.SetActive(true);
+        trail.SetVisibility(true);
         LeanTween.value(overviewCamera.gameObject, 0f, 1f, 0.8f)
             .setEase(LeanTweenType.easeInOutCubic)
+            .setOnComplete(() =>
+            {
+                if (firstTimeOpeningMap)
+                {
+                    PopUpNotificationManager.Instance.ShowPopUp("Map Instructions",
+                        "This is the top view of the map\nThe map has a cooldown period of 2 mins, so try to remember layout as much as you can\nThe pink spots you see on the map are the pictures, they will help you overcome obstacles in your way\n Also, you can press \"C\" to clear your trail (Red lines yeah) till now\n\n Lag jaao ab kaam pe :)", 
+                        UIAnimationType.Fade, buttonText: "Alright");
+                    
+                    firstTimeOpeningMap = false;
+                }
+            })
             .setOnUpdate((float t) =>
             {
                 overviewCamera.rotation = Quaternion.Slerp(startRot, targetRot, t);
-                over.fieldOfView = Mathf.Lerp(startFOV, 15, t);
+                over.fieldOfView = Mathf.Lerp(startFOV, overviewFOV, t);
             });
     }
 }

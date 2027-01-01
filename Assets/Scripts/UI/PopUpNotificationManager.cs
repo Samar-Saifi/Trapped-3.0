@@ -74,7 +74,7 @@ public class PopUpNotificationManager : MonoBehaviour
 
     [Header("Setup")]
     [Tooltip("Canvas the popUps / notifications are spawned under. Auto-found if empty.")]
-    private Canvas uiCanvas => GameManager.Instance.GetCanvas();
+    public Canvas uiCanvas;
 
     [Header("Default animations (used when none is passed in)")]
     [SerializeField] private UIAnimationSettings defaultPopUpAnimation = UIAnimationSettings.Scale();
@@ -122,7 +122,9 @@ public class PopUpNotificationManager : MonoBehaviour
         if (Instance != null && Instance != this) { Destroy(gameObject); return; }
         Instance = this;
 
-        // if (uiCanvas == null) Debug.LogError("[PopUpNotificationManager] No Canvas found.");
+        if (uiCanvas == null) uiCanvas = GetComponent<Canvas>();
+        if (uiCanvas == null) uiCanvas = FindFirstObjectByType<Canvas>();
+        if (uiCanvas == null) Debug.LogError("[PopUpNotificationManager] No Canvas found.");
 
         popUpPrefab = Resources.Load<GameObject>(PopUpPath);
         notificationPrefab = Resources.Load<GameObject>(NotificationPath);
@@ -165,6 +167,7 @@ public class PopUpNotificationManager : MonoBehaviour
                                 Action onClosed = null, string buttonText = null,
                                 GameObject template = null, Action<GameObject> onSetup = null)
     {
+        if (uiCanvas == null) uiCanvas = GetComponent<Canvas>() ?? FindFirstObjectByType<Canvas>();
         GameObject prefab = template != null ? template : popUpPrefab;
         if (prefab == null || uiCanvas == null)
         {

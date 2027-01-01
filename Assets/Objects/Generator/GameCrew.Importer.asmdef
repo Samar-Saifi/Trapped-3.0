@@ -1,0 +1,8 @@
+{
+    "name": "GameCrew.Importer",
+    "rootNamespace": "CCGD.Editor",
+    "includePlatforms": [
+        "Editor"
+    ],
+    "autoReferenced": true
+}
