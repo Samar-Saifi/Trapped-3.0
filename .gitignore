@@ -39,6 +39,7 @@
 
 # Visual Studio cache directory
 .vs/
+.vsconfig
 .zed/
 
 # Gradle cache directory

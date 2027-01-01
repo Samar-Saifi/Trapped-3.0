@@ -40,6 +40,20 @@ public class PhotoHolder : MonoBehaviour
     private void OnDisable() { raise.Disable(); place.Disable(); next.Disable(); rotate.Disable(); }
     private void OnDestroy() { raise.Dispose(); place.Dispose(); next.Dispose(); rotate.Dispose(); }
 
+    public System.Action<GameObject, PhotoData> PhotoPlaced;
+
+    public List<PhotoData> GetPhotosSnapshot() => new List<PhotoData>(photos);
+    public int CurrentIndex => index;
+
+    public void RestorePhotos(List<PhotoData> snapshot, int restoredIndex)
+    {
+        photos.Clear();
+        if (snapshot != null) photos.AddRange(snapshot);
+        index = photos.Count > 0 ? Mathf.Clamp(restoredIndex, 0, photos.Count - 1) : 0;
+        roll = 0f;
+        raised = false;
+    }
+
     public void AddPhoto(PhotoData photo)
     {
         if (photo == null || photos.Contains(photo)) return;
@@ -77,6 +91,8 @@ public class PhotoHolder : MonoBehaviour
         GameObject spawned = Instantiate(photo.content, position, rotation);
         foreach (var sliceable in spawned.GetComponentsInChildren<Sliceable>())
             sliceable.Trim(planes);
+
+        PhotoPlaced?.Invoke(spawned, photo);
 
         Physics.SyncTransforms();
 
