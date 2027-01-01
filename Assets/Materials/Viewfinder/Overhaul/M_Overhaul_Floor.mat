@@ -1,0 +1,55 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!21 &2100000
+Material:
+  serializedVersion: 8
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: M_Overhaul_Floor
+  m_Shader: {fileID: 4800000, guid: db0cc82417bde0d43af924c517eb3dc0, type: 3}
+  m_Parent: {fileID: 0}
+  m_ModifiedSerializedProperties: 0
+  m_ValidKeywords: []
+  m_InvalidKeywords: []
+  m_LightmapFlags: 4
+  m_EnableInstancingVariants: 1
+  m_DoubleSidedGI: 0
+  m_CustomRenderQueue: -1
+  stringTagMap: {}
+  disabledShaderPasses: []
+  m_LockedProperties: 
+  m_SavedProperties:
+    serializedVersion: 3
+    m_TexEnvs:
+    - _BaseMap:
+        m_Texture: {fileID: 2800000, guid: e3748e776eb4f8049aecec8df1a7a4c1, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _BumpMap:
+        m_Texture: {fileID: 2800000, guid: 387d635959b40e74f8d5c40645dc11fa, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _MaskMap:
+        m_Texture: {fileID: 2800000, guid: 90cc3cd58ae76234ba0c5859e43e8285, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    m_Ints: []
+    m_Floats:
+    - _BaseDirtHeight: 0.05
+    - _BaseDirtStrength: 0
+    - _BumpScale: 0.55
+    - _MacroVariation: 0.06
+    - _Metallic: 0
+    - _OcclusionStrength: 0.7
+    - _SeamDarkness: 0.24
+    - _SeamWidth: 0.022
+    - _Smoothness: 0.42
+    - _TriplanarSharpness: 6
+    - _WorldScale: 3.2
+    m_Colors:
+    - _BaseColor: {r: 0.76, g: 0.78, b: 0.8, a: 1}
+    - _PanelSize: {r: 3.2, g: 3.2, b: 0, a: 0}
+  m_BuildTextureStacks: []
+  m_AllowLocking: 1
