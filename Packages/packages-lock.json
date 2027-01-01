@@ -15,16 +15,7 @@
         "com.unity.nuget.newtonsoft-json": "3.0.2",
         "com.unity.test-framework": "1.1.31"
       },
-      "hash": "81542a7e86292b5c4c21b1782c5af23b567f45ce"
-    },
-    "com.doneref.unity-zed-ide": {
-      "version": "https://github.com/Doneref-Studios/Unity-Zed-IDE.git",
-      "depth": 0,
-      "source": "git",
-      "dependencies": {
-        "com.unity.ide.visualstudio": "2.0.20"
-      },
-      "hash": "1aba4e320e7f38434dfafdf6b355a4eeda227b73"
+      "hash": "a2918e7255010d5dfa7ce0dfc149f4411635f228"
     },
     "com.unity.ai.navigation": {
       "version": "2.0.17",
@@ -70,6 +61,15 @@
       "depth": 2,
       "source": "builtin",
       "dependencies": {}
+    },
+    "com.unity.ide.rider": {
+      "version": "3.0.39",
+      "depth": 0,
+      "source": "registry",
+      "dependencies": {
+        "com.unity.ext.nunit": "1.0.6"
+      },
+      "url": "https://packages.unity.com"
     },
     "com.unity.ide.visualstudio": {
       "version": "2.0.29",

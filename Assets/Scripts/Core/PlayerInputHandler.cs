@@ -6,7 +6,7 @@ public class PlayerInputHandler : MonoBehaviour
 {
     [SerializeField] bool lockCursor = true;
 
-    InputAction moveAction, lookAction, jumpAction, sprintAction, crouchAction, interactAction, flipAction, gravLeftAction, gravRightAction;
+    InputAction moveAction, lookAction, jumpAction, sprintAction, crouchAction, interactAction, flipAction, gravLeftAction, gravRightAction, guideAction;
     
     public Vector2 Move => moveAction.ReadValue<Vector2>();
     public Vector2 Look => lookInputEnabled ? lookAction.ReadValue<Vector2>() : Vector2.zero;
@@ -33,6 +33,7 @@ public class PlayerInputHandler : MonoBehaviour
     public bool InteractPressed => interactAction.WasPressedThisFrame();
     public bool InteractHeld => interactAction.IsPressed();
     public bool GravityFlipPressed => flipAction.WasPressedThisFrame();
+    public bool GuidePressed => guideAction != null && guideAction.WasPressedThisFrame();
     
     public bool GravityLeftPressed => gravLeftAction.WasPressedThisFrame();
     public bool GravityRightPressed => gravRightAction.WasPressedThisFrame();
@@ -73,13 +74,15 @@ public class PlayerInputHandler : MonoBehaviour
         gravLeftAction.AddBinding("<Keyboard>/z");
         gravRightAction = new InputAction("GravityRight", InputActionType.Button);
         gravRightAction.AddBinding("<Keyboard>/x");
+
+        guideAction = new InputAction("Guide", InputActionType.Button, "<Keyboard>/h");
     }
 
     void OnEnable()
     {
         moveAction.Enable(); lookAction.Enable(); jumpAction.Enable();
         sprintAction.Enable(); crouchAction.Enable(); interactAction.Enable(); flipAction.Enable();
-        gravLeftAction.Enable(); gravRightAction.Enable();
+        gravLeftAction.Enable(); gravRightAction.Enable(); guideAction.Enable();
         SetCursor(lockCursor);
     }
 
@@ -87,7 +90,7 @@ public class PlayerInputHandler : MonoBehaviour
     {
         moveAction.Disable(); lookAction.Disable(); jumpAction.Disable();
         sprintAction.Disable(); crouchAction.Disable(); interactAction.Disable(); flipAction.Disable();
-        gravLeftAction.Disable(); gravRightAction.Disable();
+        gravLeftAction.Disable(); gravRightAction.Disable(); guideAction.Disable();
         SetCursor(false);
     }
 
@@ -95,7 +98,7 @@ public class PlayerInputHandler : MonoBehaviour
     {
         moveAction.Dispose(); lookAction.Dispose(); jumpAction.Dispose();
         sprintAction.Dispose(); crouchAction.Dispose(); interactAction.Dispose(); flipAction.Dispose();
-        gravLeftAction.Dispose(); gravRightAction.Dispose();
+        gravLeftAction.Dispose(); gravRightAction.Dispose(); guideAction.Dispose();
     }
 
     void Update()

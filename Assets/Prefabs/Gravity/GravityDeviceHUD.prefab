@@ -1279,11 +1279,11 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 841e09d05654bb04d9e20455549f46a0, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::GravityDeviceHUD
-  playerController: {fileID: 0}
-  gravityDevice: {fileID: 0}
+  playerController: {fileID: 2708944416882286186, guid: 939db2fd1b8d00ffd8e38dcd0cd0d4b7, type: 3}
+  gravityDevice: {fileID: 8291378378444201590, guid: 939db2fd1b8d00ffd8e38dcd0cd0d4b7, type: 3}
   gravityStateText: {fileID: 6884792834478637604}
   deviceHintText: {fileID: 2981388881208271628}
-  deviceStatusText: {fileID: 0}
+  deviceStatusText: {fileID: 3667930674183236600}
 --- !u!1 &8968655395549731442
 GameObject:
   m_ObjectHideFlags: 0

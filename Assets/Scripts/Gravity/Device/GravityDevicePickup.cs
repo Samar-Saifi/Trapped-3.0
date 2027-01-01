@@ -1,7 +1,10 @@
+using System;
 using UnityEngine;
 
 public class GravityDevicePickup : MonoBehaviour
 {
+    public static event Action<GravityDeviceController> DeviceAcquired;
+
     [Header("References")]
     [SerializeField]
     private GameObject deviceHUDRoot;
@@ -75,16 +78,15 @@ public class GravityDevicePickup : MonoBehaviour
         // Reveal the Gravity Device HUD.
         if (deviceHUDRoot != null)
             deviceHUDRoot.SetActive(true);
-        else
-            Debug.LogWarning("[Gravity Pickup] HUD reference is missing!");
 
         // Enable screen transition effects.
         if (screenFlashRoot != null)
             screenFlashRoot.SetActive(true);
-        else
-            Debug.LogWarning("[Gravity Pickup] Screen Flash reference is missing!");
 
         Debug.Log("PLAYER HAS ACQUIRED THE GRAVITY DEVICE!");
+
+        // Publish once, after the device state is committed and optional legacy visuals are enabled.
+        DeviceAcquired?.Invoke(acquiredDevice);
 
         // Remove the collectible from the scene.
         if (hidePickupAfterCollection)
