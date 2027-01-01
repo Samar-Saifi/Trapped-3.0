@@ -5,6 +5,8 @@ using UnityEngine;
 [RequireComponent(typeof(MeshFilter), typeof(MeshRenderer))]
 public class Sliceable : MonoBehaviour
 {
+    public static event System.Action<GameObject, List<GameObject>> OnSliced;
+
     private const float MinVolume = 0.001f;
 
     private Mesh generatedMesh;
@@ -102,6 +104,8 @@ public class Sliceable : MonoBehaviour
         MeshRenderer meshRenderer = GetComponent<MeshRenderer>();
         Material material = meshRenderer.sharedMaterial;
 
+        var createdPieces = new List<GameObject>();
+
         foreach (var solid in solids)
         {
             if (solid == null || solid.Volume() < MinVolume)
@@ -128,10 +132,19 @@ public class Sliceable : MonoBehaviour
             meshCollider.sharedMesh = mesh;
 
             piece.AddComponent<Sliceable>().generatedMesh = mesh;
+            createdPieces.Add(piece);
         }
 
-        gameObject.SetActive(false);
-        Destroy(gameObject);
+        if (OnSliced != null)
+        {
+            gameObject.SetActive(false);
+            OnSliced.Invoke(gameObject, createdPieces);
+        }
+        else
+        {
+            gameObject.SetActive(false);
+            Destroy(gameObject);
+        }
     }
 
     private void OnDestroy()
@@ -147,7 +160,9 @@ public class Sliceable : MonoBehaviour
 // [RequireComponent(typeof(MeshFilter), typeof(MeshRenderer))]
 // public class Sliceable : MonoBehaviour
 // {
-//     private const float MinVolume = 0.001f;
+//     public static event System.Action<GameObject, List<GameObject>> OnSliced;
+
+    // private const float MinVolume = 0.001f;
 //     private Mesh generatedMesh;
 //
 //     private void Reset() => gameObject.isStatic = false;

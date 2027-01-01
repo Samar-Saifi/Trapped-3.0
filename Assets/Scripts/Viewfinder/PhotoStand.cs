@@ -15,6 +15,17 @@ public class PhotoStand : MonoBehaviour, IInteractable
     private bool taken;
 
     public string InteractionPrompt => interactionPrompt;
+    public PhotoData PhotoData => photoData;
+
+    public bool IsTaken => taken;
+    public event Action<PhotoStand> PickedUp;
+
+    public void RestoreStand()
+    {
+        taken = false;
+        if (photoVisual != null)
+            photoVisual.SetActive(true);
+    }
 
     public bool CanInteract(Interactor interactor)
     {
@@ -50,6 +61,7 @@ public class PhotoStand : MonoBehaviour, IInteractable
             taken = true;
             if (photoVisual != null)
                 photoVisual.SetActive(false);
+            PickedUp?.Invoke(this);
         }
     }
 }
