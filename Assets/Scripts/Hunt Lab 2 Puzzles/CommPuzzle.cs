@@ -18,6 +18,14 @@ public class CommPuzzle : MonoBehaviour
         commUI.SetActive(false);
         UpdateCombinationText();
     }
+    private void LateUpdate()
+    {
+        if (isUI)
+        {
+            Cursor.lockState = CursorLockMode.None;
+            Cursor.visible = true;
+        }
+    }
 
     public void toggleUI()
     {
@@ -39,7 +47,7 @@ public class CommPuzzle : MonoBehaviour
         Time.timeScale = isUI ? 0f : 1f;
     }
 
-    private void ResetCombination()
+    public void ResetCombination()
     {
         for (int i = 0; i < cur_comb.Length; i++)
         {
@@ -86,6 +94,10 @@ public class CommPuzzle : MonoBehaviour
         return true;
     }
 
+    public void closeUI()
+    {
+        commUI.SetActive(false);
+    }
     public void btn1()
     {
         toggleCombination(0);

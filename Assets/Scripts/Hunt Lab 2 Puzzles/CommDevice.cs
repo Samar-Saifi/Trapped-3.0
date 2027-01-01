@@ -17,7 +17,6 @@ public class CommDevice : MonoBehaviour,IInteractable
         if (isRepaired)
         {
             commPuzzle.toggleUI();
-            gameObject.SetActive(false); // Disable the comm device object when interacting
         }
         else
         {

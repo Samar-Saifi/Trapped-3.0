@@ -25,14 +25,33 @@ public class ComputerPuzzle : MonoBehaviour
 
     void openCommRoomDoor() => commDoor.SetActive(false); // Deactivate the communication room door to "open" 
 
+    private void LateUpdate()
+    {
+        if (isUI)
+        {
+            Cursor.lockState = CursorLockMode.None;
+            Cursor.visible = true;
+        }
+    }
 
     public void toggleUI()
     {
         isUI = !isUI;
 
-        Cursor.lockState = isUI ? CursorLockMode.None : CursorLockMode.Locked;
-        Cursor.visible = isUI ? true : false;
-        //ime.timeScale = isUI ? 0f : 1f;
+        if (isUI)
+        {
+            Cursor.lockState = CursorLockMode.None;
+            Cursor.visible = true;
+            Time.timeScale = 0f;
+        }
+        else
+        {
+            Cursor.lockState = CursorLockMode.Locked;
+            Cursor.visible = false;
+            Time.timeScale = 1f;
+        }
+
+        Time.timeScale = isUI ? 0f : 1f;
         passwordUI.SetActive(isUI);
     }
 }

@@ -4,7 +4,7 @@ public class RepairPuzzle : MonoBehaviour
 {
     public ItemSO[] requiredItems; // Array to hold the required items for the puzzle
     private Inventory inventory; // Reference to the Inventory script
-    private GameObject repairUI; // Reference to the repair UI GameObject
+    [SerializeField] private GameObject repairUI; // Reference to the repair UI GameObject
     [SerializeField] private CommDevice commDevice;
     private int progress = 0; // Track the progress of the puzzle
     private void Start()
@@ -71,4 +71,15 @@ public class RepairPuzzle : MonoBehaviour
 
         Debug.Log("This item is not required for the repair!");
     }
+
+    private void LateUpdate()
+    {
+        if (inventory.inventoryUI.activeInHierarchy)
+        {
+            Cursor.lockState = CursorLockMode.None;
+            Cursor.visible = true;
+        }
+    }
+
+    public void closeRepairUI() {repairUI.SetActive(false);}
 }
